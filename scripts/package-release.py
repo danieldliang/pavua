@@ -32,6 +32,12 @@ def save(name, data):
         stream.write(data)
 
 
+def check_brand(name, data):
+    # Include optimized output. Minifiers can fold v1 constants into strings.
+    if bytes.fromhex('6e61696d6f76') in data.lower() or b'pavua'.capitalize() in data:
+        raise ValueError(f'Previous branding found in {name}')
+
+
 # Recreate the source allowlist separately to avoid including dependencies,
 # logs, private fixtures or anything else from the build directory.
 library = {}
@@ -62,6 +68,7 @@ with zipfile.ZipFile(vsix) as package:
     if package.testzip() or json.loads(package.read('extension/package.json'))['version'] != version:
         raise ValueError('Invalid extension package or wrong version')
     for name in package.namelist():
+        check_brand(name, package.read(name))
         if name.lower().endswith(('.exe', '.dll', '.node', '.ps1')):
             raise ValueError(f'Unexpected extension content {name}')
         if name.startswith(('extension/dist/', 'extension/media/')):
@@ -72,6 +79,7 @@ args.output.mkdir(parents=True, exist_ok=True)
 if any(args.output.iterdir()):
     raise ValueError('Choose an empty release folder')
 save(f'pavua-{version}.vsix', read(vsix))
+check_brand('viewer', page)
 save(f'pavua-verify-{version}.html', page)
 # Keep the optional Windows recorder separate from verifier code. Neither
 # verification nor the independent verifier build requires this folder.
@@ -84,6 +92,7 @@ for name in ['worker.js', 'diskWorker.js', 'index.html', 'control.js', 'control.
 archive = args.output / (prefix + '-library.zip')
 with zipfile.ZipFile(archive, 'x') as package:
     for name, data in sorted(library.items()):
+        check_brand(name, data)
         entry = zipfile.ZipInfo(name)
         entry.create_system = 3
         entry.external_attr = (0o100755 if name == 'dist/pavua-verify.cjs' else 0o100644) << 16
