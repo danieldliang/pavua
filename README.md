@@ -1,6 +1,6 @@
 # pavua · 2.2.0
 
-Record saved changes from Delta and Zed on Windows, or capture individual edits in VS Code. Replay a draft, compare revisions, add notes and share a signed history through a point you choose. A reviewer can check the file and replay the disclosed edits without a GitHub account or access to your repository.
+pavua is a flight-recorder for you and your coding agents. Capture individual edits in VS Code, or record saved changes from Delta and Zed on Windows. Replay a draft, compare revisions, add notes and share a signed history through a point you choose. A reviewer can check the file and replay the disclosed edits without a GitHub account or access to your repository.
 
 **[Open the viewer](https://danieldliang.github.io/pavua/)** · **[Download v2.2.0](https://github.com/danieldliang/pavua/releases/tag/v2.2.0)** · [Source](https://github.com/danieldliang/pavua/tree/v2.2.0) · [Verification specification](https://github.com/danieldliang/pavua/blob/v2.2.0/PORTABLE.md)
 
