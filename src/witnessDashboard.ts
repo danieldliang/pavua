@@ -1,3 +1,4 @@
+import { logo } from './brand'
 import { randomBytes } from 'node:crypto'
 import * as v from 'vscode'
 
@@ -390,7 +391,7 @@ footer svg{color:var(--quiet);align-self:flex-start;margin-top:2px}
 <body>
 <header>
   <div class="brand" title="Provenance And Verification Using Attestations">
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V10a8 8 0 1 1 8 8H9"/><path d="M9 13v-3a3 3 0 1 1 3 3"/></svg>
+    ${logo}
     pavua
   </div>
   <div class="location">${icon('folder')}<span id="project" dir="auto"></span></div>

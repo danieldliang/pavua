@@ -1,3 +1,4 @@
+import { logo } from './brand'
 import { assertProfile } from './profileKeys'
 import * as v from 'vscode'
 import * as path from 'node:path'
@@ -56,8 +57,6 @@ const glyphs = {
 }
 const icon = (name: keyof typeof glyphs) =>
   `<svg class="icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${glyphs[name]}"/></svg>`
-const logo =
-  '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V10a8 8 0 1 1 8 8H9"/><path d="M9 13v-3a3 3 0 1 1 3 3"/></svg>'
 
 const styles = `
 :root,body{

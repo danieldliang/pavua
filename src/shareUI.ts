@@ -1,3 +1,4 @@
+import { logo } from './brand'
 import { previous } from './compat'
 import * as v from 'vscode'
 import { checkHistory, checkGitHub, publishGitHub, setupGitHub } from './githubUI'
@@ -1036,7 +1037,7 @@ article.surface:has(.codePane:not([hidden])){display:flex;flex-direction:column;
 <header>
 <div class="identity">
 <div class="brand" title="Provenance And Verification Using Attestations">
-<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V10a8 8 0 1 1 8 8H9"/><path d="M9 13v-3a3 3 0 1 1 3 3"/></svg>pavua</div>
+${logo}pavua</div>
 <h1>Shared history</h1>
 <p id="simulated" class="stamp" role="status" hidden>Simulated Playground history</p>
 </div>
