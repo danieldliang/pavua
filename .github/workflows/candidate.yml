@@ -25,6 +25,11 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           npm run package
           if ($LASTEXITCODE) { exit 1 }
+          # Use the physical temp directory. Windows can supply an 8.3 profile alias
+          # that is deliberately refused by the history and timestamp stores.
+          $tempPath = node -p "require('node:fs').realpathSync.native(process.env.RUNNER_TEMP)"
+          if ($LASTEXITCODE -or !$tempPath) { throw 'Could not resolve runner temp' }
+          $env:TMP = $env:TEMP = $tempPath
           node --test dist/*.test.js
       - name: Rebuild independently and compare results
         shell: pwsh
