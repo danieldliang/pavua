@@ -263,6 +263,9 @@ export async function serve(recorder: Recorder, assets: string) {
       await recorder.close()
     } finally {
       setSecret()
+      // Browsers can preconnect without sending a request. Drain the journal
+      // first, then release those sockets even if the tab stays open.
+      server.closeAllConnections()
     }
   }
   return { url: 'http://' + host + '/#' + token, shutdown }

@@ -12,6 +12,8 @@ import { exclude } from '../src/model'
 import { allowedName } from '../src/diskTypes'
 import type { Timeline } from '../src/savedTimeline'
 import { tmpdir } from 'node:os'
+import { connect } from 'node:net'
+import { once } from 'node:events'
 
 test('current and prior stores and recovery keys are excluded', () => {
   for (const name of [previous, 'pavua']) {
@@ -127,6 +129,15 @@ test(
       await assert.rejects(profile(project), /key missing/)
       await profile(project, undefined, copy)
       assert.equal(fingerprint(), id)
+      const idle = connect(Number(url.port), '127.0.0.1')
+      try {
+        await once(idle, 'connect')
+        const closed = once(idle, 'close', { signal: AbortSignal.timeout(3000) })
+        await service.shutdown()
+        await closed
+      } finally {
+        idle.destroy()
+      }
     } finally {
       await service.shutdown()
     }
