@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'sha256-__JS_HASH__'; style-src 'sha256-__CSS_HASH__'; worker-src blob:; connect-src 'none'; img-src data:; form-action 'none'; object-src 'none'">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Verify a signed Pavua history in your browser, replay disclosed edits and compare revisions. Files stay on your device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232d53c6'/%3E%3Cpath d='M6 20V11a6.5 6.5 0 1 1 6.5 6.5H10M10 13v-2a2.5 2.5 0 1 1 2.5 2.5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>Pavua · Verify a shared history</title>
+<style>__CSS__</style>
+</head>
+<body>
+<template id="demoData">__DEMO_B64__</template>
+<svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="logo" viewBox="0 0 24 24"><path d="M4 21V10a8 8 0 1 1 8 8H9M9 13v-3a3 3 0 1 1 3 3"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6ZM8 12l3 3 5-6"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M2 19V5a1 1 0 0 1 1-1h6l3 3h8a1 1 0 0 1 1 1v3M2 19l3-8h17l-3 9H3c-1 0-1-1-1-1Z"/></symbol>
+  <symbol id="downloadIcon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="playIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z" fill="currentColor" stroke-width="1"/></symbol>
+  <symbol id="outIcon" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></symbol>
+</svg>
+<header class="mast"><div class="wrap row">
+  <strong class="brand"><svg><use href="#logo"/></svg>Pavua</strong>
+  <span class="subbrand">History verifier</span>
+  <div class="grow"></div>
+  <a id="repoLink" href="https://github.com/danieldliang/pavua" rel="noopener noreferrer" target="_blank">GitHub <svg aria-hidden="true"><use href="#outIcon"/></svg></a>
+  <a id="getViewer" href="https://github.com/danieldliang/pavua/releases/download/v1.3.0/Pavua-Verify-1.3.0.html" rel="noopener noreferrer" target="_blank" download="Pavua-Verify-1.3.0.html">
+    <svg aria-hidden="true"><use href="#downloadIcon"/></svg>Download<span> offline viewer</span> v1.3.0
+  </a>
+</div></header>
+<main class="wrap">
+  <input type="file" id="share" accept=".pavua-share" hidden>
+  <input type="file" id="candidate" hidden>
+  <section id="start">
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 280 72"><path d="M0 36h280M50 36c28 0 14-24 46-24h86c30 0 22 24 50 24M70 36c30 0 14 24 44 24h28c28 0 20-24 52-24"/>
+      <circle cx="47" cy="36" r="4"/><circle cx="101" cy="12" r="4"/><circle cx="174" cy="12" r="4"/><circle cx="107" cy="60" r="4"/><circle cx="229" cy="36" r="4"/>
+      <rect x="119" y="15" width="42" height="42" rx="12"/><use href="#shield" x="128" y="24" width="24" height="24"/></svg>
+    </div>
+    <h1>Verify a shared history</h1>
+    <p class="lead">Check signatures and timestamps, replay edits and compare revisions.</p>
+    <button id="pick" type="button">
+      <span class="choose"><svg aria-hidden="true"><use href="#folder"/></svg>Choose a file</span>
+      <span class="dropLabel">or drop a <strong>.pavua-share</strong> file here</span>
+    </button>
+    <div class="row startActions">
+      <span class="privacy"><svg aria-hidden="true"><use href="#shield"/></svg>Files stay on your device</span>
+      <button id="demo" type="button"><svg aria-hidden="true"><use href="#playIcon"/></svg>Try the demo</button>
+    </div>
+    <noscript>Enable JavaScript to check a file locally, or use the Pavua command-line verifier.</noscript>
+  </section>
+  <section id="opened" class="row" hidden>
+    <svg aria-hidden="true"><use href="#file"/></svg><strong id="filename"></strong><span id="demoBadge" hidden>Synthetic demo</span><span class="grow"></span>
+    <button id="another">Open another</button><button id="clear">Close file</button>
+  </section>
+  <details class="card" id="pins">
+    <summary>Compare expected values <span class="hint" id="pinHint">Optional</span></summary>
+    <div class="pad">
+      <p class="muted">You can compare any values you received separately through a trusted channel. Leave the rest blank. Never enter private keys or tokens.</p>
+      <div class="pinfields">
+        <label>Signer fingerprint<input id="key" autocomplete="off" spellcheck="false" maxlength="96" placeholder="64 hex characters"></label>
+        <label>Endpoint receipt<input id="receipt" autocomplete="off" spellcheck="false" maxlength="96" placeholder="64 hex characters"></label>
+        <label>Manifest digest<input id="manifest" autocomplete="off" spellcheck="false" maxlength="96" placeholder="64 hex characters"></label>
+        <label>GitHub owner ID<input id="ownerId" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="Numeric ID"></label>
+        <label>GitHub repository ID<input id="repoId" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="Numeric ID"></label>
+      </div>
+      <button id="again" class="primary" hidden>Verify again</button>
+      <button id="resetPins" hidden>Clear expected values</button>
+    </div>
+  </details>
+  <div id="status" hidden role="status" aria-live="polite"></div>
+  <section id="result" hidden>
+    <div class="verdict card" id="verdict">
+      <div class="row"><strong class="kicker">Verification result</strong><span id="through"></span></div>
+      <h1 id="title" tabindex="-1"></h1>
+      <strong id="origin"></strong>
+      <p id="detail"></p>
+      <p id="basis" class="small muted"></p>
+      <div class="row export">
+        <button id="download" aria-describedby="reportHint">Download report</button>
+        <span class="small muted" id="reportHint">The JSON report includes evidence details and compared paths. It omits file contents.</span>
+      </div>
+      <p id="reportStatus" class="small" role="status"></p>
+      <div id="numbers"></div>
+    </div>
+    <div class="columns" id="layout">
+      <section class="card replay" aria-labelledby="history">
+        <div class="row title">
+          <h2 id="history">History</h2><span id="position" class="numeric"></span>
+          <button id="revisions" aria-controls="pair" aria-expanded="false">Compare revisions</button>
+        </div>
+        <div id="demoControls" class="row" hidden>
+          <button id="demoReplay"><svg aria-hidden="true"><use href="#playIcon"/></svg>Replay edits</button>
+          <button id="demoNote">Next note</button>
+          <button id="demoHidden">See redaction</button>
+        </div>
+        <div class="row nav">
+          <select id="filter" aria-label="History filter"></select>
+          <select id="jump" aria-label="Jump to a shared note"></select>
+        </div>
+        <p id="pairHint" class="small muted" hidden>Choose a view with at least two disclosed revisions to compare them.</p>
+        <div id="pair" hidden>
+          <p class="small muted">Select two disclosed revisions below. Filter by file above to follow one path. Hidden edits and gaps may lie between them.</p>
+          <div class="parallel" id="pairControls">
+            <div>
+              <label for="leftRevision">Left revision <span id="leftSeq"></span></label>
+              <input id="leftRevision" type="range" min="0" value="0">
+              <p id="leftFile"></p>
+            </div>
+            <div>
+              <label for="rightRevision">Right revision <span id="rightSeq"></span></label>
+              <input id="rightRevision" type="range" min="0" value="0">
+              <p id="rightFile"></p>
+            </div>
+          </div>
+          <p class="small" id="diffSummary" role="status"></p>
+          <div id="diff" tabindex="0" role="region" aria-label="Side-by-side snapshots" aria-describedby="diffSummary" dir="ltr"></div>
+        </div>
+        <div id="single">
+        <div class="row scrub">
+          <button id="prev" aria-label="Previous record"><svg><use href="#left"/></svg></button>
+          <button id="play">Play</button><input id="slider" type="range" min="0" value="0" aria-label="History position">
+          <button id="next" aria-label="Next record"><svg><use href="#right"/></svg></button>
+        </div>
+        <div id="fileinfo"><strong id="path"></strong><p class="small muted" id="meta"></p></div>
+        <pre id="code" tabindex="0" aria-label="Disclosed snapshot" dir="ltr"></pre>
+        <div id="noteArea"></div>
+        </div>
+        <div id="compare" class="pad">
+          <h3>Compare final bytes</h3>
+          <p class="small muted">Checks the final disclosed file at the export cutoff, independent of the replay position.</p>
+          <div class="row"><select id="target" aria-label="File at cutoff"></select><button id="choose">Compare file</button></div>
+          <p class="small" id="match" role="status"></p>
+        </div>
+      </section>
+      <aside>
+        <section class="card"><h2 class="title">Evidence</h2><div id="checks"></div></section>
+        <details class="card"><summary>Identity and receipts</summary><div class="pad" id="identity"></div></details>
+        <details class="card" id="milestones"><summary>Checkpoint times</summary><div id="events" class="pad"></div></details>
+      </aside>
+    </div>
+    <p class="foot">A timestamp establishes when a commitment already existed. Consider gaps, revisions and external edits when judging authorship. An offline file cannot reveal other histories its author withheld.</p>
+  </section>
+  <details id="verifyGuide" class="card">
+    <summary>Verify the offline viewer <span class="hint">SHA-256</span></summary>
+    <div class="pad">
+      <ol>
+        <li>Download <a href="https://github.com/danieldliang/pavua/releases/download/v1.3.0/Pavua-Verify-1.3.0.html" rel="noopener noreferrer" target="_blank" download="Pavua-Verify-1.3.0.html">Pavua-Verify-1.3.0.html</a> and the <a href="https://github.com/danieldliang/pavua/releases/download/v1.3.0/Pavua-1.3.0-SHA256SUMS.txt" rel="noopener noreferrer" target="_blank">release checksums</a> from GitHub.</li>
+        <li>Before opening the file, run the command for your system from its download folder.
+          <dl>
+            <dt>Windows PowerShell</dt><dd><code>Get-FileHash -Algorithm SHA256 .\Pavua-Verify-1.3.0.html</code></dd>
+            <dt>macOS</dt><dd><code>shasum -a 256 Pavua-Verify-1.3.0.html</code></dd>
+            <dt>Linux</dt><dd><code>sha256sum Pavua-Verify-1.3.0.html</code></dd>
+          </dl>
+        </li>
+        <li>Compare all 64 characters with the entry for that HTML file. Letter case doesn’t matter. If they differ, stop. If they match, open the downloaded file in your browser. It works offline.</li>
+      </ol>
+      <p class="muted">This checks the download against the release. For an independent check, get the expected hash separately from someone you trust.</p>
+    </div>
+  </details>
+</main>
+<footer class="wrap">
+  <div class="row build">
+    <a href="https://github.com/danieldliang/pavua/releases/tag/v1.3.0" rel="noopener noreferrer" target="_blank">Pavua v1.3.0</a>
+    <span>Source commit <code id="sourceCommit">__SOURCE_COMMIT__</code></span>
+    <a href="https://github.com/danieldliang/pavua" rel="noopener noreferrer" target="_blank">View on GitHub</a>
+  </div>
+  <details class="notices"><summary>Licenses</summary><pre tabindex="0">__NOTICES__</pre></details>
+</footer>
+<script>__JS__</script>
+</body>
+</html>

@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; font-src __CSP__; style-src __CSP__ 'unsafe-inline'; script-src 'nonce-__NONCE__';"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="__CSS__" />
+    <title>Pavua History</title>
+  </head>
+  <body>
+    <header id="top">
+      <button id="filesToggle" title="Toggle file tree" aria-label="Toggle file tree">
+        <i class="codicon codicon-layout-sidebar-left"></i>
+      </button>
+      <div class="brand" title="Provenance And Verification Using Attestations">
+        <svg
+          viewBox="0 0 24 24"
+          width="26"
+          height="26"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.35"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M4 21V10a8 8 0 1 1 8 8H9" />
+          <path d="M9 13v-3a3 3 0 1 1 3 3" />
+        </svg>
+        <span>pavua</span>
+      </div>
+      <div class="rule"></div>
+      <strong id="project">History</strong>
+      <span class="grow"></span>
+      <nav aria-label="History view">
+        <button id="historyTab" class="nav active" title="Replay" aria-pressed="true">
+          <i class="codicon codicon-history"></i><span>Replay</span>
+        </button>
+        <button id="analyticsTab" class="nav" title="Analytics" aria-pressed="false">
+          <i class="codicon codicon-graph"></i><span>Analytics</span>
+        </button>
+      </nav>
+      <span class="grow"></span>
+      <span id="progress" hidden><i class="codicon codicon-loading spin"></i></span>
+      <button
+        id="capture"
+        title="Start recording editor and filesystem changes"
+        aria-pressed="false"
+        disabled
+      >
+        <i class="codicon codicon-record"></i><span>Record</span>
+      </button>
+      <button id="health" title="History locations and verification">
+        <i class="codicon codicon-shield"></i><span>Sources</span>
+      </button>
+      <button id="sync" class="icon" title="Refresh stores" aria-label="Refresh stores">
+        <i class="codicon codicon-refresh"></i>
+      </button>
+      <button
+        id="live"
+        title="Follow the latest recorded event"
+        aria-label="Follow the latest recorded event"
+        aria-pressed="true"
+      >
+        <b class="liveDot"></b>Live
+      </button>
+    </header>
+    <div id="alert" role="alert" hidden></div>
+    <div id="recorderIssue" role="status" hidden></div>
+    <div id="body">
+      <aside id="rail">
+        <div class="subheader">
+          Explorer<button
+            id="pin"
+            title="Follow active editor or pin the current history"
+            aria-pressed="false"
+          >
+            <i class="codicon codicon-pin"></i><span id="pinLabel">Follow</span>
+          </button>
+        </div>
+        <button id="projectMode" title="Replay all files in this project">
+          <i class="codicon codicon-folder-library"></i>Entire project<span class="grow"></span
+          ><span id="fileCount"></span>
+        </button>
+        <div class="filterbox">
+          <input
+            type="search"
+            id="fileFilter"
+            placeholder="Find a file…"
+            aria-label="Filter file tree"
+          /><button
+            id="allFiles"
+            title="Browse every known path, including future files"
+            aria-pressed="false"
+          >
+            All paths
+          </button>
+        </div>
+        <div id="tree" aria-label="Historical project tree"></div>
+        <div id="treeActions" hidden>
+          <button id="restoreChecked">Restore selection</button
+          ><button class="icon" title="Clear selection" id="clearChecked">
+            <i class="codicon codicon-close"></i>
+          </button>
+        </div>
+        <div class="subheader markers">
+          Notes &amp; bookmarks<button id="addMark" class="icon" title="Bookmark point or selected range">
+            <i class="codicon codicon-add"></i>
+          </button>
+        </div>
+        <div id="marks"></div>
+      </aside>
+      <main id="stage">
+        <div class="row" id="pathbar">
+          <i class="codicon codicon-file-code pathIcon" aria-hidden="true"></i>
+          <div id="path" title="Selected historical file">Recorded files</div>
+          <button id="find" class="icon" title="Search events and text (Ctrl+F)">
+            <i class="codicon codicon-search"></i>
+          </button>
+          <button id="filters" title="Filter event types, intent and sources">
+            <i class="codicon codicon-filter"></i><span>Filters</span>
+          </button>
+          <button id="external" title="Inspect external changes across the project">
+            <i class="codicon codicon-layers"></i><span>External</span><b id="externalCount" hidden></b>
+          </button>
+          <button id="restore" title="Restore, export, or undo">
+            <i class="codicon codicon-discard"></i><span>Restore</span
+            ><i class="codicon codicon-chevron-down"></i>
+          </button>
+          <button id="share" class="primary" title="Share / Redact history through point A" disabled>
+            <i class="codicon codicon-share"></i><span>Share / Redact</span>
+          </button>
+        </div>
+        <div id="searchbar" class="row" hidden>
+          <input
+            id="query"
+            type="search"
+            placeholder="Find text, paths or events"
+            aria-label="Search history"
+          />
+          <select id="searchMode" aria-label="Search scope">
+            <option value="all">All fields</option>
+            <option value="path">Paths</option>
+            <option value="content">File text</option>
+            <option value="inserted">Inserted</option>
+            <option value="deleted">Deleted</option>
+          </select>
+          <button id="regex" title="Regular expression" aria-pressed="false">.*</button>
+          <button id="runSearch" class="primary">Search</button>
+          <button id="clearSearch" title="Clear search" class="icon">
+            <i class="codicon codicon-close"></i>
+          </button>
+        </div>
+        <div id="replay">
+          <div id="empty" hidden>
+            <div class="emptyMark">
+              <svg
+                viewBox="0 0 24 24"
+                width="26"
+                height="26"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.35"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 21V10a8 8 0 1 1 8 8H9" />
+                <path d="M9 13v-3a3 3 0 1 1 3 3" />
+              </svg>
+            </div>
+            <h2 id="emptyTitle">Open your project history</h2>
+            <p id="emptyInfo"></p>
+            <div class="row">
+              <button id="emptyAction" class="primary">Start recording</button
+              ><button id="emptyBrowse">Browse stores</button>
+            </div>
+          </div>
+          <div id="viewcontrols" class="row">
+            <label
+              ><i class="codicon codicon-diff"></i> Compare with
+              <select id="compare">
+                <option value="auto">Automatic</option>
+                <option value="disk">Last save</option>
+                <option value="previous">Previous edit</option>
+                <option value="current">Current file</option>
+                <option value="two">Second point</option>
+              </select>
+            </label>
+            <button id="setB" title="Set the current cursor as comparison B" hidden>Set B here</button>
+            <button id="swap" class="icon" title="Swap A and B" hidden>
+              <i class="codicon codicon-arrow-swap"></i>
+            </button>
+            <span class="grow"></span>
+            <button id="virtual" class="icon" title="Open selected revision read-only">
+              <i class="codicon codicon-go-to-file"></i>
+            </button>
+            <button id="nativeDiff" class="icon" title="Open native read-only diff">
+              <i class="codicon codicon-diff"></i>
+            </button>
+            <button id="viewSettings" class="icon" title="Replay display settings">
+              <i class="codicon codicon-settings-gear"></i>
+            </button>
+          </div>
+          <div id="divergence" class="row" role="status" hidden>
+            <i class="codicon codicon-warning"></i>
+            <span>Disk changed while the editor had unsaved edits. Both versions are recorded.</span>
+            <button id="showConflict">Compare both</button>
+          </div>
+          <div id="panes">
+            <div class="pane">
+              <div class="paneHead">
+                <b class="letter">A</b><span id="labelA">History</span><span id="sizeA"></span>
+              </div>
+              <div class="code" id="codeA" tabindex="0"></div>
+            </div>
+            <div class="pane">
+              <div class="paneHead">
+                <b class="letter second">B</b><span id="labelB">Last save</span><span id="sizeB"></span>
+              </div>
+              <div class="code" id="codeB" tabindex="0"></div>
+            </div>
+          </div>
+          <section id="pointNotes" aria-label="Notes at this point" hidden></section>
+          <div class="row" id="inspector">
+            <strong id="intent"></strong><span id="confidence"></span>
+            <div id="evidence"></div>
+            <span class="grow"></span>
+            <button id="related" title="Inspect this group of external file changes" hidden></button>
+            <button id="addNote" title="Add note to point A" disabled>
+              <i class="codicon codicon-comment-add"></i>Add note
+            </button>
+            <button id="details" title="Inspect original events and attribution">
+              Details <i class="codicon codicon-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+        <section id="analytics" hidden></section>
+      </main>
+    </div>
+    <footer id="timeline">
+      <div class="row" id="transport">
+        <div class="row group">
+          <button class="icon" id="first" title="First point (Home)">
+            <i class="codicon codicon-debug-step-back"></i>
+          </button>
+          <button class="icon" id="previous" title="Previous point (Left)">
+            <i class="codicon codicon-chevron-left"></i>
+          </button>
+          <button class="icon" id="reverse" title="Play backwards (J)">
+            <i class="codicon codicon-triangle-left"></i>
+          </button>
+          <button class="icon primary" id="play" title="Play or pause (Space)">
+            <i class="codicon codicon-play"></i>
+          </button>
+          <button class="icon" id="next" title="Next point (Right)">
+            <i class="codicon codicon-chevron-right"></i>
+          </button>
+          <button class="icon" id="last" title="Last point (End)">
+            <i class="codicon codicon-debug-step-over"></i>
+          </button>
+        </div>
+        <select id="speed" title="Playback speed" aria-label="Playback speed"></select>
+        <button
+          class="icon"
+          id="loop"
+          title="Loop between range markers, or the entire timeline"
+          aria-pressed="false"
+        >
+          <i class="codicon codicon-sync"></i>
+        </button>
+        <div class="row rangeGroup">
+          <button id="rangeStart" title="Set range start (I)">In</button
+          ><button id="rangeEnd" title="Set range end (O)">Out</button>
+          <button id="clearRange" title="Clear range" hidden><i class="codicon codicon-close"></i></button>
+        </div>
+        <button class="icon" id="bookmark" title="Bookmark point or selected range">
+          <i class="codicon codicon-bookmark"></i>
+        </button>
+        <span class="grow"></span>
+        <div class="row displayGroup">
+          <select id="granularity" aria-label="Event grouping">
+            <option value="edit">Every edit</option>
+            <option value="burst">Typing bursts</option>
+            <option value="save">Saves</option>
+          </select>
+          <select id="spacing" aria-label="Time spacing">
+            <option value="compact">Skip idle time</option>
+            <option value="clock">Real time</option>
+            <option value="equal">Equal spacing</option>
+          </select>
+          <button id="tracks" title="Switch between merged and parallel tracks" aria-pressed="false">
+            <i class="codicon codicon-list-tree"></i><span>Tracks</span>
+          </button>
+        </div>
+      </div>
+      <div class="row" id="timelineSummary">
+        <span id="timestamp"></span><span id="position"></span><span class="grow"></span>
+        <div id="legend"></div>
+        <button id="securityDashboard" title="Open security dashboard">
+          <i class="codicon codicon-shield"></i><span>Security</span>
+        </button>
+      </div>
+      <div id="tracksBody">
+        <div id="trackLabels" hidden></div>
+        <div id="strip">
+          <canvas id="graph" aria-label="Event timeline"></canvas>
+          <div id="tip" hidden></div>
+          <input
+            id="scrub"
+            type="range"
+            min="0"
+            max="1"
+            step="1"
+            value="0"
+            aria-label="Scrub historical events"
+          />
+        </div>
+      </div>
+    </footer>
+    <dialog id="sheet" aria-labelledby="sheetTitle">
+      <div class="row dialogHead">
+        <h2 id="sheetTitle"></h2>
+        <span class="grow"></span
+        ><button id="dismiss" title="Close" class="icon"><i class="codicon codicon-close"></i></button>
+      </div>
+      <div id="sheetContent"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script nonce="__NONCE__" src="__JS__"></script>
+  </body>
+</html>

@@ -1,0 +1,98 @@
+{
+  "format": "pavua-vectors-v1",
+  "cases": [
+    {
+      "file": "signed-prefix.pavua-share",
+      "status": "unverified",
+      "sha256": "bbd84f03445c081fae1a6a34e543c39c8323d6213f7c2c2628963d3b9cb6da15",
+      "through": 10,
+      "hidden": 6,
+      "gaps": []
+    },
+    {
+      "file": "legacy-signed.pavua-share",
+      "status": "unverified",
+      "sha256": "1255a1d5c82dd886d006fffab8c6f22755b096bab829ff641793c4e245269465",
+      "through": 10,
+      "hidden": 6,
+      "gaps": []
+    },
+    {
+      "file": "recording-gap.pavua-share",
+      "status": "unverified",
+      "sha256": "c834bce4eb4183d412e7a0a79eb6e35a84b5fad19dad91b6f659451758e10305",
+      "through": 11,
+      "hidden": 7,
+      "gaps": [
+        11
+      ]
+    },
+    {
+      "file": "redacted-endpoint.pavua-share",
+      "status": "unverified",
+      "sha256": "8a6b2025552caa5ec4a6d2ab1ef53a176b20fc719a2fa9276f70a0896e239473",
+      "through": 10,
+      "hidden": 7,
+      "gaps": []
+    },
+    {
+      "file": "signed-conflict.pavua-share",
+      "status": "conflict",
+      "sha256": "43041efc56796f953c12b3078989b5a7f874fa717c443c9ce54ac6afc27ac357",
+      "through": 10,
+      "hidden": 6,
+      "gaps": []
+    },
+    {
+      "file": "changed-note.pavua-share",
+      "status": "invalid",
+      "sha256": "5b95721234b78d168ff616929a9b1a0c3e7673c9918a4a85a7f292292f1760b9"
+    },
+    {
+      "file": "changed-file.pavua-share",
+      "status": "invalid",
+      "sha256": "8a4410d06c8e6c95ca168b125eda16ebb4bab1996b1f4dbe9578c3b5880da01b"
+    },
+    {
+      "file": "changed-cutoff.pavua-share",
+      "status": "invalid",
+      "sha256": "fc4a35d8b38be3ba9b238d957dfa2221744ce49f8f08fd42c377ad7d16d4fdab"
+    },
+    {
+      "file": "missing-link.pavua-share",
+      "status": "invalid",
+      "sha256": "9a5547c4a4b7970f06e0fd6bc8aec3155fae751c23f0cb6b4831111a6570e74c"
+    },
+    {
+      "file": "unexpected-root.pavua-share",
+      "status": "invalid",
+      "sha256": "1e7fa43f85380eda50ed325e8a95bbe0aae8e275b22362fc2e22b8ca33390d7b"
+    },
+    {
+      "file": "unsigned-extra.pavua-share",
+      "status": "invalid",
+      "sha256": "8722b3481566bc01d17c77555e658ca27aa8debb3bbe5d0825e6e45bc5e3f980"
+    },
+    {
+      "file": "altered-seal.pavua-share",
+      "status": "invalid",
+      "sha256": "06fb9a5114c0493ae7767fb35abc6ab0412627f19e836293fedc73d2dda2ba17"
+    },
+    {
+      "file": "broken-predecessor.pavua-share",
+      "status": "invalid",
+      "sha256": "bd10574f866d5fcdabc78c8c8cb7f5e5b25133ec5d0b3eea3c69cbeb2cdf063e"
+    },
+    {
+      "file": "duplicate-field.pavua-share",
+      "status": "invalid",
+      "sha256": "ff11f7a15b363301bd0e0ae72c1beb538f446f8f3bbd3871a9f0aac3a238b148"
+    }
+  ],
+  "comparison": {
+    "share": "signed-prefix.pavua-share",
+    "path": "demo/hello.txt",
+    "match": "matching.txt",
+    "mismatch": "different.txt"
+  }
+}

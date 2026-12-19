@@ -1,0 +1,20 @@
+// Contributed editor shortcuts forward to the public VS Code commands below.
+export const commands: Record<string, string> = {
+  pasted: 'editor.action.clipboardPasteAction',
+  copied: 'editor.action.clipboardCopyAction',
+  cut: 'editor.action.clipboardCutAction',
+  inline_accept: 'editor.action.inlineSuggest.commit',
+  autocomplete_accept: 'acceptSelectedSuggestion',
+  format_document: 'editor.action.formatDocument',
+  rename_symbol: 'editor.action.rename',
+  outdent: 'editor.action.outdentLines',
+  indent: 'editor.action.indentLines',
+  move_lines_up: 'editor.action.moveLinesUpAction',
+  move_lines_down: 'editor.action.moveLinesDownAction',
+  duplicate_lines_up: 'editor.action.copyLinesUpAction',
+  duplicate_lines_down: 'editor.action.copyLinesDownAction',
+  delete_line: 'editor.action.deleteLines',
+  code_action: 'editor.action.quickFix',
+  snippet_next: 'jumpToNextSnippetPlaceholder',
+  replace_ui: 'editor.action.startFindReplaceAction',
+}

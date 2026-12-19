@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# This job receives a detached signature, never the signing key.
+set -euo pipefail
+repo=danieldliang/pavua
+[[ "$GITHUB_REPOSITORY" == "$repo" && "$GITHUB_REF" == refs/heads/main ]]
+version=$(jq -r .version package.json)
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+tag="v$version"
+prefix="Pavua-$version"
+sums="$prefix-SHA256SUMS.txt"
+viewer="Pavua-Verify-$version.html"
+fingerprint=da9c204dabc66589eb4a25dc6c29e582ef88fb762aa235a77f2b1304a39041e4
+[[ "$SIGNATURE" =~ ^[A-Za-z0-9+/]{86}==$ ]]
+printf '%s' "$SIGNATURE" | base64 --decode > "release/$sums.sig"
+cp verifier/release-public.pem "release/$prefix-release-public.pem"
+node verifier/CHECK-RELEASE.mjs "$fingerprint" "release/$sums" "$viewer" "$prefix-Library.zip" "pavua-$version.vsix"
+[[ $(wc -l < "release/$sums") == 3 ]]
+grep -Fq "id=\"sourceCommit\">$GITHUB_SHA</code>" "release/$viewer"
+[[ $(git rev-parse HEAD) == "$GITHUB_SHA" ]]
+cd release
+for file in "$viewer" "$prefix-Library.zip" "pavua-$version.vsix" "$sums"; do
+  gh attestation verify "$file" --repo "$repo" --source-digest "$GITHUB_SHA" \
+    --signer-workflow "$repo/.github/workflows/candidate.yml" --deny-self-hosted-runners
+done
+printf '%s\n' \
+  'Record and replay signed edit histories in VS Code. Verify a shared history locally in your browser or with Node.js.' \
+  '' \
+  "[Open the viewer](https://danieldliang.github.io/pavua/$tag/) · [Verification guide](https://github.com/$repo/blob/$tag/verifier/README.md) · [Source](https://github.com/$repo/tree/$tag)" \
+  '' \
+  "For a fixed offline viewer, download $viewer from this release and verify it before opening a share. The library ZIP includes the CLI and its source. The VSIX contains the Windows desktop recorder." \
+  '' \
+  'The built-in demo uses synthetic edits and local signatures only. A valid history does not identify the author or prove that a human made the edits.' > ../notes.md
+files=("$viewer" "$prefix-Library.zip" "pavua-$version.vsix" "$sums" "$sums.sig" "$prefix-release-public.pem")
+gh release create "$tag" --repo "$repo" --draft --target "$GITHUB_SHA" --title "Pavua $version" --notes-file ../notes.md "${files[@]}"
+gh api "repos/$repo/releases?per_page=100" | jq -e --arg tag "$tag" --arg sha "$GITHUB_SHA" \
+  '[.[] | select(.tag_name == $tag and .draft and .target_commitish == $sha)] | if length == 1 then .[0] else error("Unexpected draft") end' > ../draft.json
+[[ $(jq '.assets | length' ../draft.json) == 6 ]]
+for file in "${files[@]}"; do
+  digest=$(sha256sum "$file" | cut -d' ' -f1)
+  jq -e --arg name "$file" --arg digest "sha256:$digest" 'any(.assets[]; .name == $name and .state == "uploaded" and .digest == $digest)' ../draft.json
+done
+id=$(jq -r '.id' ../draft.json)
+gh api "repos/$repo/releases/$id" -X PATCH -F draft=false -f make_latest=true |
+  jq -e '.immutable == true and .draft == false'

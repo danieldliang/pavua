@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png -text
+web/example.json -text
+verifier/vectors/* -text

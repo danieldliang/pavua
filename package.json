@@ -1,0 +1,467 @@
+{
+  "name": "naimov-vscode",
+  "displayName": "Pavua",
+  "icon": "media/pavua.png",
+  "galleryBanner": {
+    "color": "#101d25",
+    "theme": "dark"
+  },
+  "description": "Provenance And Verification Using Attestations. Record and replay edits. Share signed history with offline GitHub and FreeTSA verification.",
+  "version": "1.3.0",
+  "private": true,
+  "publisher": "naimov",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.120.0",
+    "node": ">=22.15.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "naimov.browser",
+        "category": "Pavua",
+        "title": "Open History Browser",
+        "icon": "$(history)"
+      },
+      {
+        "command": "naimov.start",
+        "title": "Start Workspace History",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.startLoose",
+        "title": "Start Loose File and Untitled History",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.stop",
+        "title": "Stop History",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.pause",
+        "title": "Pause History",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.resume",
+        "title": "Resume History",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.verify",
+        "title": "Verify History",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.verifyFull",
+        "title": "Verify History and Replay",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.openLog",
+        "title": "Open Current Log",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.manage",
+        "title": "Manage History",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.armTerminal",
+        "title": "Record Next Project Terminal Command and Output",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.cancelTerminal",
+        "title": "Cancel Terminal Recording",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.replay",
+        "title": "Reconstruct File from History",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.chooseLocation",
+        "title": "Choose History Location",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.locations",
+        "title": "History Locations and Status",
+        "category": "Pavua"
+      },
+      {
+        "command": "naimov.analytics",
+        "category": "Pavua",
+        "title": "Open Analytics"
+      },
+      {
+        "command": "naimov.settings",
+        "category": "Pavua",
+        "title": "Settings"
+      },
+      {
+        "command": "naimov.witnessDashboard",
+        "category": "Pavua",
+        "title": "Open Security Dashboard"
+      },
+      {
+        "command": "naimov.enableWitness",
+        "category": "Pavua",
+        "title": "Enable Continuous Witnessing"
+      },
+      {
+        "command": "naimov.disableWitness",
+        "category": "Pavua",
+        "title": "Disable Continuous Witnessing"
+      },
+      {
+        "command": "naimov.storage",
+        "category": "Pavua",
+        "title": "Manage Storage"
+      },
+      {
+        "command": "naimov.captureMode",
+        "category": "Pavua",
+        "title": "Choose Recording Sources"
+      },
+      {
+        "command": "naimov.security",
+        "category": "Pavua",
+        "title": "Encryption and Recovery Keys"
+      },
+      {
+        "command": "naimov.saveRecoveryKey",
+        "category": "Pavua",
+        "title": "Save Offline Recovery Key"
+      },
+      {
+        "command": "naimov.restoreRecoveryKey",
+        "category": "Pavua",
+        "title": "Restore Recovery Key"
+      },
+      {
+        "command": "naimov.setupGitHub",
+        "category": "Pavua",
+        "title": "Set Up GitHub Witness Repository"
+      },
+      {
+        "command": "naimov.witnessShare",
+        "category": "Pavua",
+        "title": "Witness Signed Share on GitHub"
+      },
+      {
+        "command": "naimov.verifyShare",
+        "category": "Pavua",
+        "title": "Verify Shared History"
+      }
+    ],
+    "keybindings": [
+      {
+        "key": "ctrl+v",
+        "command": "naimov.intent.pasted",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.pasted && !editorReadonly"
+      },
+      {
+        "key": "shift+insert",
+        "command": "naimov.intent.pasted",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.pasted && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c",
+        "command": "naimov.intent.copied",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.copied && !findWidgetVisible"
+      },
+      {
+        "key": "ctrl+x",
+        "command": "naimov.intent.cut",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.cut && !editorReadonly"
+      },
+      {
+        "key": "tab",
+        "command": "naimov.intent.inline_accept",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.inline_accept && inlineSuggestionVisible && !suggestWidgetVisible && !editorTabMovesFocus && !inSnippetMode"
+      },
+      {
+        "key": "tab",
+        "command": "naimov.intent.autocomplete_accept",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.autocomplete_accept && suggestWidgetVisible && suggestWidgetHasFocusedSuggestion && !editorTabMovesFocus"
+      },
+      {
+        "key": "enter",
+        "command": "naimov.intent.autocomplete_accept",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.autocomplete_accept && suggestWidgetVisible && suggestWidgetHasFocusedSuggestion && acceptSuggestionOnEnter && suggestionMakesTextEdit && !suggestionHasInsertAndReplaceRange"
+      },
+      {
+        "key": "shift+alt+f",
+        "command": "naimov.intent.format_document",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.format_document && editorHasDocumentFormattingEditProvider && !editorReadonly"
+      },
+      {
+        "key": "f2",
+        "command": "naimov.intent.rename_symbol",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.rename_symbol && editorHasRenameProvider && !editorReadonly"
+      },
+      {
+        "key": "ctrl+[",
+        "command": "naimov.intent.outdent",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.outdent && !editorReadonly"
+      },
+      {
+        "key": "ctrl+]",
+        "command": "naimov.intent.indent",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.indent && !editorReadonly"
+      },
+      {
+        "key": "alt+up",
+        "command": "naimov.intent.move_lines_up",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.move_lines_up && !editorReadonly"
+      },
+      {
+        "key": "alt+down",
+        "command": "naimov.intent.move_lines_down",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.move_lines_down && !editorReadonly"
+      },
+      {
+        "key": "shift+alt+up",
+        "command": "naimov.intent.duplicate_lines_up",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.duplicate_lines_up && !editorReadonly"
+      },
+      {
+        "key": "shift+alt+down",
+        "command": "naimov.intent.duplicate_lines_down",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.duplicate_lines_down && !editorReadonly"
+      },
+      {
+        "key": "ctrl+shift+k",
+        "command": "naimov.intent.delete_line",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.delete_line && !editorReadonly"
+      },
+      {
+        "key": "ctrl+.",
+        "command": "naimov.intent.code_action",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.code_action && editorHasCodeActionsProvider && !editorReadonly"
+      },
+      {
+        "key": "tab",
+        "command": "naimov.intent.snippet_next",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.snippet_next && inSnippetMode && hasNextTabstop && !suggestWidgetVisible && !editorTabMovesFocus"
+      },
+      {
+        "key": "ctrl+h",
+        "command": "naimov.intent.replace_ui",
+        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.replace_ui && !editorReadonly"
+      }
+    ],
+    "configuration": {
+      "title": "Pavua",
+      "properties": {
+        "naimov.openHistoryOnStartup": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Open the history browser when a single trusted local folder opens. Recording stays off until explicitly started."
+        },
+        "naimov.shortcuts.pasted": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.clipboardPasteAction while recording in the active editor."
+        },
+        "naimov.shortcuts.copied": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.clipboardCopyAction while recording in the active editor."
+        },
+        "naimov.shortcuts.cut": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.clipboardCutAction while recording in the active editor."
+        },
+        "naimov.shortcuts.inline_accept": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.inlineSuggest.commit while recording in the active editor."
+        },
+        "naimov.shortcuts.autocomplete_accept": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label acceptSelectedSuggestion while recording in the active editor."
+        },
+        "naimov.shortcuts.format_document": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.formatDocument while recording in the active editor."
+        },
+        "naimov.shortcuts.rename_symbol": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.rename while recording in the active editor."
+        },
+        "naimov.shortcuts.outdent": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.outdentLines while recording in the active editor."
+        },
+        "naimov.shortcuts.indent": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.indentLines while recording in the active editor."
+        },
+        "naimov.shortcuts.move_lines_up": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.moveLinesUpAction while recording in the active editor."
+        },
+        "naimov.shortcuts.move_lines_down": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.moveLinesDownAction while recording in the active editor."
+        },
+        "naimov.shortcuts.duplicate_lines_up": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.copyLinesUpAction while recording in the active editor."
+        },
+        "naimov.shortcuts.duplicate_lines_down": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.copyLinesDownAction while recording in the active editor."
+        },
+        "naimov.shortcuts.delete_line": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.deleteLines while recording in the active editor."
+        },
+        "naimov.shortcuts.code_action": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.quickFix while recording in the active editor."
+        },
+        "naimov.shortcuts.snippet_next": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label jumpToNextSnippetPlaceholder while recording in the active editor."
+        },
+        "naimov.shortcuts.replace_ui": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Label editor.action.startFindReplaceAction while recording in the active editor."
+        },
+        "naimov.terminalOutput": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Allow explicitly arming the next command in a project terminal. No terminal contents are recorded until armed."
+        },
+        "naimov.shortcuts.typed": {
+          "type": "boolean",
+          "scope": "application",
+          "default": true,
+          "description": "Label typing in an active recording editor. Command arguments are passed through unchanged. Only resulting document edits are recorded."
+        }
+      }
+    },
+    "views": {
+      "naimov": [
+        {
+          "id": "naimov.historyView",
+          "name": "Workspace",
+          "when": "isWorkspaceTrusted"
+        }
+      ]
+    },
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "naimov.verifyShare",
+          "group": "navigation@50",
+          "when": "resourceScheme == file && isWorkspaceTrusted && (resourceExtname == .pavua-share || resourceExtname == .naimov-share)"
+        },
+        {
+          "command": "naimov.browser",
+          "group": "navigation@51",
+          "when": "resourceScheme == file && isWorkspaceTrusted"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "naimov.browser",
+          "group": "navigation@75",
+          "when": "resourceScheme == file && isWorkspaceTrusted"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "naimov",
+          "title": "Pavua",
+          "icon": "media/pavua.svg"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build:verifier": "node scripts/verifier-source.mjs",
+    "build:readers": "node scripts/offline.mjs",
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "test": "npm run build && node --test dist/*.test.js",
+    "test:integration": "npm run build && node scripts/integration.mjs",
+    "vscode:prepublish": "npm run build",
+    "package": "vsce package --no-dependencies --allow-missing-repository --out pavua.vsix",
+    "benchmark": "npm run build && node dist/benchmark.js",
+    "benchmark:prefix": "npm run build && node dist/prefix-benchmark.js"
+  },
+  "devDependencies": {
+    "@noble/curves": "2.5.1",
+    "@noble/hashes": "^2.5.1",
+    "@types/node": "^22.20.8",
+    "@types/vscode": "1.120.0",
+    "@vscode/codicons": "^0.0.36",
+    "@vscode/vsce": "^4.1.1",
+    "asn1js": "4.1.0",
+    "buffer": "6.0.3",
+    "diff": "^8.0.4",
+    "esbuild": "^0.28.2",
+    "pkijs": "4.0.1",
+    "prettier": "^3.10.3",
+    "snappyjs": "0.7.0",
+    "typescript": "5.9"
+  }
+}

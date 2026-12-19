@@ -1,0 +1,3 @@
+vectors/* -text
+*.mjs text eol=lf
+*.py text eol=lf
