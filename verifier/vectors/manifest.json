@@ -4,7 +4,7 @@
     {
       "file": "signed-prefix.pavua-share",
       "status": "unverified",
-      "sha256": "bbd84f03445c081fae1a6a34e543c39c8323d6213f7c2c2628963d3b9cb6da15",
+      "sha256": "2b4ce5f26da522bd1d8283009be29b11e2558b290ba66d171e55364eb0e5eb9d",
       "through": 10,
       "hidden": 6,
       "gaps": []
@@ -12,7 +12,7 @@
     {
       "file": "legacy-signed.pavua-share",
       "status": "unverified",
-      "sha256": "1255a1d5c82dd886d006fffab8c6f22755b096bab829ff641793c4e245269465",
+      "sha256": "ecd9e9a02fd33fe34049ffba2f69f9106739e16f22802741a9a8b014ac44e9f9",
       "through": 10,
       "hidden": 6,
       "gaps": []
@@ -20,7 +20,7 @@
     {
       "file": "recording-gap.pavua-share",
       "status": "unverified",
-      "sha256": "c834bce4eb4183d412e7a0a79eb6e35a84b5fad19dad91b6f659451758e10305",
+      "sha256": "1b494ff1bf9192298fa04ec3708fd867c60ed22e557749695c84a0072da312d9",
       "through": 11,
       "hidden": 7,
       "gaps": [
@@ -30,7 +30,7 @@
     {
       "file": "redacted-endpoint.pavua-share",
       "status": "unverified",
-      "sha256": "8a6b2025552caa5ec4a6d2ab1ef53a176b20fc719a2fa9276f70a0896e239473",
+      "sha256": "caa0105c02271ea7ba1b31968bf5e5c9615b414a4df6c9aa02df3a44ba77dde3",
       "through": 10,
       "hidden": 7,
       "gaps": []
@@ -38,7 +38,7 @@
     {
       "file": "signed-conflict.pavua-share",
       "status": "conflict",
-      "sha256": "43041efc56796f953c12b3078989b5a7f874fa717c443c9ce54ac6afc27ac357",
+      "sha256": "055ada482b113ab42e07eabbb681f2128e459e358bebaff573695bd79b5574d1",
       "through": 10,
       "hidden": 6,
       "gaps": []
@@ -46,47 +46,47 @@
     {
       "file": "changed-note.pavua-share",
       "status": "invalid",
-      "sha256": "5b95721234b78d168ff616929a9b1a0c3e7673c9918a4a85a7f292292f1760b9"
+      "sha256": "9c345d9463c1e3d79a197f79f028b295a220804fc1a539658128d0925c993afc"
     },
     {
       "file": "changed-file.pavua-share",
       "status": "invalid",
-      "sha256": "8a4410d06c8e6c95ca168b125eda16ebb4bab1996b1f4dbe9578c3b5880da01b"
+      "sha256": "033c82293547ef5aafb290511e37cfbd505d54192d68198c968716fc7bdef3da"
     },
     {
       "file": "changed-cutoff.pavua-share",
       "status": "invalid",
-      "sha256": "fc4a35d8b38be3ba9b238d957dfa2221744ce49f8f08fd42c377ad7d16d4fdab"
+      "sha256": "b741a20b09fead959017407a50e3c98bb73c543ade0b19da4689374cddf9ece2"
     },
     {
       "file": "missing-link.pavua-share",
       "status": "invalid",
-      "sha256": "9a5547c4a4b7970f06e0fd6bc8aec3155fae751c23f0cb6b4831111a6570e74c"
+      "sha256": "8118d91fab8c23354d9c59a42f97b8d37b0a6c678c2b724041ec8dcd83681cb8"
     },
     {
       "file": "unexpected-root.pavua-share",
       "status": "invalid",
-      "sha256": "1e7fa43f85380eda50ed325e8a95bbe0aae8e275b22362fc2e22b8ca33390d7b"
+      "sha256": "f44bbb050c40abac494d0f961c5cd4801a6cdbb3e20026dba2900d182dbe633b"
     },
     {
       "file": "unsigned-extra.pavua-share",
       "status": "invalid",
-      "sha256": "8722b3481566bc01d17c77555e658ca27aa8debb3bbe5d0825e6e45bc5e3f980"
+      "sha256": "09432b47aa150a55f916b81b49d1b806ad435e8019f541945ee955b83b690e5f"
     },
     {
       "file": "altered-seal.pavua-share",
       "status": "invalid",
-      "sha256": "06fb9a5114c0493ae7767fb35abc6ab0412627f19e836293fedc73d2dda2ba17"
+      "sha256": "848acede2c2704c893aad3b9f4ef17e90d47f6efabbdc8fd57e567a66f0069ae"
     },
     {
       "file": "broken-predecessor.pavua-share",
       "status": "invalid",
-      "sha256": "bd10574f866d5fcdabc78c8c8cb7f5e5b25133ec5d0b3eea3c69cbeb2cdf063e"
+      "sha256": "70d5b96171a0e29cb58edf12aebd554ae3007712768ac69ea0b3da655e83f8c9"
     },
     {
       "file": "duplicate-field.pavua-share",
       "status": "invalid",
-      "sha256": "ff11f7a15b363301bd0e0ae72c1beb538f446f8f3bbd3871a9f0aac3a238b148"
+      "sha256": "cfeb63eabf61c919090011e40a792ceb99ce1130f14ea212f8930ce82b8f6211"
     }
   ],
   "comparison": {

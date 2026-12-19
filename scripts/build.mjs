@@ -35,6 +35,7 @@ await build({
     'src/extension.ts',
     'src/worker.ts',
     'src/cli.ts',
+    'src/companion.ts',
     'src/historyWorker.ts',
     'src/diskWorker.ts',
     'src/vaultWorker.ts',
@@ -67,3 +68,7 @@ await build({
 for (const name of ['browser.css', 'browser.html']) copyFileSync('web/' + name, 'dist/' + name)
 for (const name of ['codicon.css', 'codicon.ttf'])
   copyFileSync('node_modules/@vscode/codicons/dist/' + name, 'dist/' + name)
+
+for (const file of ['control.css', 'control.js', 'index.html'])
+  copyFileSync('companion/' + file, 'dist/' + file)
+copyFileSync('media/pavua.svg', 'dist/pavua.svg')

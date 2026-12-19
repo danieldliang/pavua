@@ -33,7 +33,7 @@ function fixture(t: TestContext) {
     local = path.join(scratch, 'profile'),
     cache = path.join(scratch, 'index')
   for (const dir of [project, local]) fs.mkdirSync(dir)
-  const checkpoints = path.join(local, 'naimov', 'checkpoints', 'vscode')
+  const checkpoints = path.join(local, 'pavua', 'checkpoints', 'vscode')
   const options = activeOptions(project, checkpoints, initialLocations())
   const directory = options.directory
   const store: Store = { project, checkpoints, directory, source: 'vscode', id: 'vscode', label: 'test' }

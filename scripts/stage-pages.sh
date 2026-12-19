@@ -12,10 +12,13 @@ mkdir site
 while IFS= read -r tag; do
   [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
   v=$(printf '%s' "$tag" | cut -c2-)
-  html="Pavua-Verify-$v.html"
-  sums="Pavua-$v-SHA256SUMS.txt"
+  name=pavua
+  verb=verify
+  if [[ "$tag" == v1.* ]]; then name="${name^}"; verb="${verb^}"; fi
+  html="$name-$verb-$v.html"
+  sums="$name-$v-SHA256SUMS.txt"
   dir="$RUNNER_TEMP/$tag"
-  gh release download "$tag" --repo "$repo" -D "$dir" -p "$html" -p "$sums" -p "$sums.sig" -p "Pavua-$v-release-public.pem"
+  gh release download "$tag" --repo "$repo" -D "$dir" -p "$html" -p "$sums" -p "$sums.sig" -p "$name-$v-release-public.pem"
   node verifier/CHECK-RELEASE.mjs "$fingerprint" "$dir/$sums" "$html"
   gh release verify-asset "$tag" "$dir/$html" --repo "$repo"
   mkdir "site/$tag"

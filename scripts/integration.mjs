@@ -28,13 +28,13 @@ fs.writeFileSync(path.join(root, '.synthetic'), '')
 fs.writeFileSync(path.join(sandbox, 'test Ω.txt'), 'hello 🌐')
 fs.writeFileSync(path.join(root, 'outside.txt'), 'EXTERNAL')
 const executable =
-  process.env.NAIMOV_CODE_EXE ??
+  process.env.PAVUA_CODE_EXE ??
   path.join(process.env.LOCALAPPDATA, 'Programs', 'Microsoft VS Code', 'Code.exe')
-assert.ok(fs.existsSync(executable), 'Set NAIMOV_CODE_EXE to the path of Code.exe')
+assert.ok(fs.existsSync(executable), 'Set PAVUA_CODE_EXE to the path of Code.exe')
 const env = {
   ...process.env,
-  NAIMOV_TEST_ROOT: root,
-  NAIMOV_LOCAL: local,
+  PAVUA_TEST_ROOT: root,
+  PAVUA_LOCAL: local,
   LOCALAPPDATA: local,
   APPDATA: path.join(root, 'roaming'),
   TEMP: path.join(root, 'temp'),
@@ -64,7 +64,7 @@ const child = spawn(executable, args, {
   env,
   windowsHide: true,
   stdio: ['ignore', 'inherit', 'inherit'],
-  timeout: 120000 + Number(process.env.NAIMOV_SOAK_SECONDS ?? 0) * 1000,
+  timeout: 120000 + Number(process.env.PAVUA_SOAK_SECONDS ?? 0) * 1000,
 })
 const exit = await new Promise((resolve, reject) => {
   child.once('error', reject)
@@ -72,7 +72,7 @@ const exit = await new Promise((resolve, reject) => {
 })
 assert.equal(exit, 0, 'VS Code test host failed in ' + root)
 console.log(fs.readFileSync(path.join(root, 'result.json'), 'utf8'))
-if (process.env.NAIMOV_KEEP_TEST_PROFILE !== '1') {
+if (process.env.PAVUA_KEEP_TEST_PROFILE !== '1') {
   assert.ok(
     path.dirname(root) === base &&
       path.basename(root).startsWith('code-') &&

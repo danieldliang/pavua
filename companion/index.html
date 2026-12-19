@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>pavua · local history</title>
+  <link rel="icon" href="/pavua.svg" />
+  <link rel="stylesheet" href="/control.css" />
+  <script src="/control.js" defer></script>
+  <header>
+    <div class="word"><img src="/pavua.svg" alt="" />pavua</div>
+    <span id="mode" role="status">Connecting</span><button id="exit">Close</button>
+  </header>
+  <main>
+    <section class="intro">
+      <div>
+        <p class="eyebrow">LOCAL HISTORY</p>
+        <h1 id="title">Your checkout</h1>
+        <p id="path"></p>
+      </div>
+      <div class="buttons">
+        <button id="toggle" class="primary" disabled>Start recording</button
+        ><button id="stop" hidden>Stop</button>
+      </div>
+    </section>
+    <p class="hint">
+      Records files saved in this folder, including ignored files and secrets. Close this tab to stop.
+    </p>
+    <p id="warning" role="alert" hidden></p>
+    <section id="empty">
+      <img src="/pavua.svg" alt="" />
+      <h2>Replay your work here</h2>
+      <p>Start recording to save the current files and follow changes.</p>
+    </section>
+    <section id="history" hidden>
+      <div class="tools">
+        <select id="file" aria-label="File"></select
+        ><button id="latest">Latest</button><button id="verify">Verify</button
+        ><button id="share">Share…</button>
+      </div>
+      <div class="scrub">
+        <button id="prev" aria-label="Previous revision">←</button
+        ><input type="range" min="0" max="0" value="0" id="seek" aria-label="Saved revision" /><button
+          id="next"
+          aria-label="Next revision"
+        >
+          →
+        </button>
+      </div>
+      <div class="caption">
+        <strong id="revision"></strong><span id="time"></span><button id="delta" hidden>Check Delta</button>
+      </div>
+      <pre id="code" tabindex="0"></pre>
+      <p id="message" role="status"></p>
+    </section>
+    <details>
+      <summary>Storage and privacy</summary>
+      <p>
+        pavua encrypts this history with a key protected by your Windows account. Back up the key before
+        moving devices. See the included guide.
+      </p>
+      <code id="store"></code>
+      <p>
+        Pause skips intermediate saves. Resuming captures the current state and marks the gap. This companion
+        has no external time witness.
+      </p>
+      <p>
+        Check Delta asks your installed Delta CLI about the current file. Line counts can overlap. These
+        optional labels are excluded from shares.
+      </p>
+    </details>
+  </main>
+  <dialog id="dialog">
+    <h2>Share this file</h2>
+    <p id="scope"></p>
+    <p>
+      Anyone with the share can read this file’s saved versions through this point, including any secrets.
+      Other files stay hidden. Redacting a revision can leave its contents visible in later versions.
+    </p>
+    <label
+      >Note at this point <small>Optional</small
+      ><textarea id="note" maxlength="1200" placeholder="What changed?"></textarea>
+    </label>
+    <details>
+      <summary>Hide an earlier range</summary>
+      <p>Enter the first and last record numbers to hide.</p>
+      <div class="buttons">
+        <input aria-label="From" id="from" type="number" min="1" placeholder="From" /><input
+          aria-label="Through"
+          id="to"
+          type="number"
+          min="1"
+          placeholder="Through"
+        />
+      </div>
+    </details>
+    <p id="problem" role="alert"></p>
+    <div class="buttons">
+      <button id="cancel">Cancel</button><button class="primary" id="download">Save signed share</button>
+    </div>
+  </dialog>
+</html>

@@ -18,7 +18,7 @@ async function main() {
     project = join(root, 'demo')
   for (const d of [out, home, project]) fs.mkdirSync(d, { recursive: true })
   setSecret(newSecret())
-  const checkpoints = join(home, 'naimov', 'checkpoints', 'vscode')
+  const checkpoints = join(home, 'pavua', 'checkpoints', 'vscode')
   const opt = centralOptions(project, checkpoints, initialLocations())
   const store = {
     id: 'example',

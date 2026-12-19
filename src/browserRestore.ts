@@ -26,13 +26,13 @@ export class ReadOnlyViews implements v.TextDocumentContentProvider {
     this.docs.delete(uri.toString())
   }
   create(name: string, text: string) {
-    const uri = v.Uri.from({ scheme: 'naimov-history', path: '/' + randomUUID() + '/' + path.basename(name) })
+    const uri = v.Uri.from({ scheme: 'pavua-history', path: '/' + randomUUID() + '/' + path.basename(name) })
     this.docs.set(uri.toString(), text)
     return uri
   }
   register(context: v.ExtensionContext) {
     context.subscriptions.push(
-      v.workspace.registerTextDocumentContentProvider('naimov-history', this),
+      v.workspace.registerTextDocumentContentProvider('pavua-history', this),
       v.workspace.onDidCloseTextDocument((d) => this.free(d.uri))
     )
   }

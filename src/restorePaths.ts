@@ -1,3 +1,4 @@
+import { privatePart, namespaces } from './compat'
 import * as fs from 'node:fs/promises'
 import { lstatSync, realpathSync, type BigIntStats } from 'node:fs'
 import * as path from 'node:path'
@@ -11,7 +12,8 @@ function component(name: string) {
     /[\x00-\x1f<>:"/\\|?*\u202A-\u202E\u2066-\u2069\uD800-\uDFFF]/u.test(name) ||
     /[. ]$/.test(name) ||
     /^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9¹²³]) *(?:\.|$)/i.test(name) ||
-    ['.NAIMOV', '.GIT', '.JJ', '.SVN', '.HG'].includes(name.toUpperCase())
+    privatePart(name) ||
+    ['.GIT', '.JJ', '.SVN', '.HG'].includes(name.toUpperCase())
   )
     throw Error('Unsafe or protected path component ' + JSON.stringify(name))
 }
@@ -27,12 +29,17 @@ export function localPath(input: string, safety = false) {
   const body = input.slice(drive.length).replace(/[\\/]$/, '')
   if (body) body.split(/[\\/]/).forEach(component)
   const file = path.resolve(input)
-  const homes = [process.env.LOCALAPPDATA, process.env.NAIMOV_LOCAL]
+  const homes = [process.env.LOCALAPPDATA, process.env.PAVUA_LOCAL]
   if (
-    /(?:^|[\\/])naimov[\\/][a-f0-9]{24}(?:[\\/]|$)/i.test(file) ||
-    (!safety && homes.some((base) => base && isInside(path.resolve(base, 'naimov'), file)))
+    file
+      .split(/[\\/]/)
+      .some(
+        (part, i, parts) =>
+          namespaces.includes(part.toLowerCase()) && /^[a-f0-9]{24}$/i.test(parts[i + 1] || '')
+      ) ||
+    (!safety && homes.some((base) => base && namespaces.some((n) => isInside(path.resolve(base, n), file))))
   )
-    throw Error('Refusing a Pavua storage location.')
+    throw Error('Refusing a pavua storage location.')
   return file
 }
 

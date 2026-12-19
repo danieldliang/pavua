@@ -17,14 +17,14 @@ import {
 
 function fixture(t: TestContext) {
   const parent = fs.realpathSync.native(os.tmpdir())
-  const temp = fs.mkdtempSync(path.join(parent, 'naimov-restore-'))
+  const temp = fs.mkdtempSync(path.join(parent, 'pavua-restore-'))
   const root = path.join(temp, 'workspace')
   const safety = path.join(temp, 'private', 'restore')
   const out = path.join(temp, 'exports')
   fs.mkdirSync(root)
   fs.mkdirSync(out)
   t.after(() => {
-    assert.ok(path.dirname(temp) === parent && /^naimov-restore-[A-Za-z0-9]+$/.test(path.basename(temp)))
+    assert.ok(path.dirname(temp) === parent && /^pavua-restore-[A-Za-z0-9]+$/.test(path.basename(temp)))
     fs.rmSync(temp, { recursive: true, force: true })
   })
   return { root, safety, out, temp, file: (name: string) => path.join(root, name) }
@@ -138,11 +138,11 @@ test('unsafe Win32 names, metadata, aliases and file/directory conflicts are rej
     'lpt2  .foo',
     'a\nb',
     'a*',
-    '.Naimov/log',
+    '.pavua/log',
     'nested/.GIT/config',
     '.jj',
     'nested/.git. /config',
-    'naimov/' + 'f'.repeat(24) + '/watch/log',
+    'pavua/' + 'f'.repeat(24) + '/watch/log',
   ]
   for (const name of unsafe) {
     await assert.rejects(previewRestore(root, [edit(name, 'bad')]), Error, name)
@@ -150,7 +150,7 @@ test('unsafe Win32 names, metadata, aliases and file/directory conflicts are rej
   }
   await assert.rejects(previewRestore(root, [edit('a', null), edit('A', 'replacement')]), /alias/)
   await assert.rejects(previewRestore(root, [edit('a', 'x'), edit('A/b', 'y')]), /Conflicting/)
-  await assert.rejects(exportFile(path.join(out, '.naimov', 'log'), Buffer.from('a')))
+  await assert.rejects(exportFile(path.join(out, '.pavua', 'log'), Buffer.from('a')))
   assert.deepEqual(fs.readdirSync(root), [])
   assert.deepEqual(fs.readdirSync(out), [])
 })

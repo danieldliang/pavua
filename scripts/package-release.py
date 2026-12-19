@@ -1,4 +1,4 @@
-"""Assemble Pavua's three unsigned artifacts and their checksum manifest."""
+"""Assemble pavua's four unsigned artifacts and their checksum manifest."""
 import argparse
 import hashlib
 import json
@@ -18,7 +18,7 @@ args = parser.parse_args()
 version = json.loads((root / 'package.json').read_bytes())['version']
 if not re.fullmatch(r'\d+\.\d+\.\d+', version):
     raise ValueError('Expected a numeric release version')
-prefix = 'Pavua-' + version
+prefix = 'pavua-' + version
 
 
 def read(path):
@@ -48,11 +48,11 @@ with tempfile.TemporaryDirectory() as temp:
         library[name] = data
 if json.loads(library['package.json'])['version'] != version:
     raise ValueError('Library and extension versions differ')
-for name in ['pavua-verifier.cjs', 'pavua-verifier.mjs', 'pavua-verify.cjs', 'Pavua-Verify.html']:
+for name in ['pavua-verifier.cjs', 'pavua-verifier.mjs', 'pavua-verify.cjs', 'pavua-verify.html']:
     data = read(args.kit / 'dist' / name)
     if data != read(args.readers / name):
         raise ValueError(f'Independent build differs for {name}')
-    if name == 'Pavua-Verify.html':
+    if name == 'pavua-verify.html':
         page = data
     else:
         library['dist/' + name] = data
@@ -72,8 +72,8 @@ args.output.mkdir(parents=True, exist_ok=True)
 if any(args.output.iterdir()):
     raise ValueError('Choose an empty release folder')
 save(f'pavua-{version}.vsix', read(vsix))
-save(f'Pavua-Verify-{version}.html', page)
-archive = args.output / (prefix + '-Library.zip')
+save(f'pavua-verify-{version}.html', page)
+archive = args.output / (prefix + '-library.zip')
 with zipfile.ZipFile(archive, 'x') as package:
     for name, data in sorted(library.items()):
         entry = zipfile.ZipInfo(name)
@@ -83,8 +83,24 @@ with zipfile.ZipFile(archive, 'x') as package:
 with zipfile.ZipFile(archive) as package:
     if package.testzip() or any(package.read(n) != b for n, b in library.items()):
         raise ValueError('Library archive differs from input')
+companion = {
+    'pavua.cmd': read(root / 'companion/pavua.cmd').replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'),
+    'pavua.cjs': read(root / 'dist/companion.js'),
+    'README.md': read(root / 'companion/README.md'),
+    'zed-task.json': read(root / 'companion/zed-task.json'),
+    'LICENSE': read(root / 'LICENSE'),
+    'THIRD_PARTY_NOTICES.txt': read(root / 'THIRD_PARTY_NOTICES.txt'),
+}
+for name in ['worker.js','diskWorker.js','index.html','control.js','control.css','pavua.svg']:
+    companion[name] = read(root / 'dist' / name)
+with zipfile.ZipFile(args.output / (prefix + '-delta.zip'), 'x') as package:
+    for name, data in sorted(companion.items()):
+        entry = zipfile.ZipInfo(name)
+        entry.create_system = 3
+        entry.external_attr = 0o100644 << 16
+        package.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
 files = sorted(args.output.iterdir())
-if len(files) != 3:
+if len(files) != 4:
     raise ValueError('Unexpected release contents')
 manifest = ''.join(f'{hashlib.sha256(read(p)).hexdigest()}  {p.name}\n' for p in files)
 save(prefix + '-SHA256SUMS.txt', manifest.encode('ascii'))

@@ -1,3 +1,4 @@
+import { previous } from './compat'
 import { createHash, createPublicKey, randomBytes, sign, verify, type KeyObject } from 'node:crypto'
 import { blake3 } from '@noble/hashes/blake3.js'
 import { hasSecret, opaqueName, signingKey } from './secure'
@@ -15,8 +16,11 @@ export const MAX_PUBLICATION_NOTES = 256
 
 // Both envelopes use the original recording format. Only an annotated export
 // has a second signature covering the commentary chosen at sharing time.
-const FORMAT = 'naimov-proof-v1'
-const ANNOTATED = 'naimov-proof-v2'
+// Wire labels have aliases. Signature inputs remain byte-compatible across releases.
+const proofDomain = previous + '-proof-v1'
+const notesDomain = previous + '-proof-v2'
+const FORMAT = 'pavua-proof-v1'
+const ANNOTATED = 'pavua-proof-v2'
 const ZERO = '0'.repeat(64)
 const categories = ['gap', 'pause', 'stop', 'edit', 'other', 'example'] as const
 type Category = (typeof categories)[number]
@@ -239,13 +243,24 @@ function openable(p: Projection) {
 // hash chain. Its per-row salt stays encrypted unless a snapshot is opened.
 function commitment(p: Projection, salt: string) {
   return sha(
-    JSON.stringify([FORMAT, 'projection', salt, p.path, p.t, p.kind, p.source, p.after, p.intent, p.from])
+    JSON.stringify([
+      proofDomain,
+      'projection',
+      salt,
+      p.path,
+      p.t,
+      p.kind,
+      p.source,
+      p.after,
+      p.intent,
+      p.from,
+    ])
   )
 }
 function message(id: string, h: Header) {
   return Buffer.from(
     JSON.stringify([
-      FORMAT,
+      proofDomain,
       'row',
       id,
       h.seq,
@@ -260,7 +275,7 @@ function message(id: string, h: Header) {
 }
 function receiptFor(body: Buffer, signature: Buffer) {
   return createHash('sha256')
-    .update(FORMAT + '/receipt\0')
+    .update(proofDomain + '/receipt\0')
     .update(body)
     .update(signature)
     .digest('hex')
@@ -308,7 +323,7 @@ function checkedNotes(input: unknown, proof: Publication): SharedNote[] {
 function notesMessage(proof: Publication, lastReceipt: string, notes: SharedNote[]) {
   return Buffer.from(
     JSON.stringify([
-      ANNOTATED,
+      notesDomain,
       'export-notes',
       proof.journalId,
       proof.first,
@@ -320,7 +335,7 @@ function notesMessage(proof: Publication, lastReceipt: string, notes: SharedNote
 }
 function annotatedReceipt(body: Buffer, signature: Buffer) {
   return createHash('sha256')
-    .update(ANNOTATED + '/receipt\0')
+    .update(notesDomain + '/receipt\0')
     .update(body)
     .update(signature)
     .digest('hex')
@@ -332,7 +347,7 @@ function header(row: Row, id: string, prev: string, salt: string, p: Projection)
     'Missing key or invalid publication state'
   )
   const token = (name: string | null) =>
-    name ? opaqueName(JSON.stringify([FORMAT, 'path', id, pathKey(name)])) : null
+    name ? opaqueName(JSON.stringify([proofDomain, 'path', id, pathKey(name)])) : null
   return {
     seq: row.seq,
     prev,
@@ -595,6 +610,10 @@ function parseProof(input: unknown): Publication {
     } catch {
       throw Error('Invalid publication JSON.')
     }
+  }
+  if (input && typeof input === 'object' && 'format' in input) {
+    if (input.format === proofDomain) input = { ...input, format: FORMAT }
+    else if (input.format === notesDomain) input = { ...input, format: ANNOTATED }
   }
   const annotated = input && typeof input === 'object' && 'format' in input && input.format === ANNOTATED
   exact(input, [

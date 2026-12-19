@@ -307,7 +307,7 @@ function render(data) {
   applyFilter(demo && notes.length ? notes[0].seq : rows.findLast((row) => row[1])?.[0])
   $('title').focus({ preventScroll: true })
 }
-function openShare(file) {
+async function openShare(file) {
   if (!file) return
   discard()
   if (file !== demoFile) demoFile = undefined
@@ -350,13 +350,19 @@ function openShare(file) {
         }
       } else if (data.type === 'error') fail(data.message)
     }
-    task.postMessage({
-      type: 'verify',
-      file,
-      // The built-in sample is separate from any recipient expectations
-      // entered for a real share. A file's name or contents cannot opt in.
-      pins: file === demoFile ? {} : Object.fromEntries(pinNames.map((id) => [id, $(id).value])),
-    })
+    if (file.size > 160 * 1024 * 1024) return fail('Choose a share within the supported size limit.')
+    const bytes = await file.arrayBuffer()
+    if (worker !== task) return
+    task.postMessage(
+      {
+        type: 'verify',
+        bytes,
+        // The built-in sample is separate from any recipient expectations
+        // entered for a real share. A file's name or contents cannot opt in.
+        pins: file === demoFile ? {} : Object.fromEntries(pinNames.map((id) => [id, $(id).value])),
+      },
+      [bytes]
+    )
   } catch {
     fail('The browser blocked offline verification. Use the command-line verifier.')
   }
@@ -445,7 +451,7 @@ $('demoReplay').onclick = () => {
 }
 $('target').onchange = compareSlot
 $('choose').onclick = () => $('candidate').click()
-$('candidate').onchange = () => {
+$('candidate').onchange = async () => {
   const file = $('candidate').files[0]
   $('candidate').value = ''
   if (!file || !worker) return
@@ -453,7 +459,19 @@ $('candidate').onchange = () => {
   $('download').disabled = true
   text('reportStatus', '')
   showComparison('Comparing bytes…')
-  worker.postMessage({ type: 'compare', file, index: Number($('target').value), ticket: ++comparison })
+  const ticket = ++comparison,
+    task = worker,
+    index = Number($('target').value)
+  try {
+    if (file.size > 16 * 1024 * 1024) throw Error()
+    const bytes = await file.arrayBuffer()
+    if (worker === task && ticket === comparison)
+      task.postMessage({ type: 'compare', bytes, name: file.name, index, ticket }, [bytes])
+  } catch {
+    if (worker !== task || ticket !== comparison) return
+    $('download').disabled = false
+    showComparison('Choose a readable file up to 16 MiB.', 'error')
+  }
 }
 $('download').onclick = () => {
   if (!session || $('download').disabled) return
@@ -461,7 +479,7 @@ $('download').onclick = () => {
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
   const anchor = el('a')
   anchor.href = url
-  anchor.download = demoFile ? 'Pavua-demo-verification.json' : 'Pavua-verification.json'
+  anchor.download = demoFile ? 'pavua-demo-verification.json' : 'pavua-verification.json'
   anchor.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

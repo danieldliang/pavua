@@ -24,7 +24,7 @@ function fixture(t: TestContext) {
   fs.mkdirSync(local)
   const options = optionsFor(
     project,
-    path.join(local, 'naimov', 'checkpoints', 'vscode'),
+    path.join(local, 'pavua', 'checkpoints', 'vscode'),
     initialLocations(),
     local
   )
@@ -176,7 +176,7 @@ test('large binary revisions share chunks, replay byte for byte and detect corru
 test('links, private stores, alternate data streams and device paths cannot become captured bytes', async (t) => {
   const { file, root, journal, disk } = fixture(t)
   for (const name of [
-    '.NAIMOV/contents',
+    '.PAVUA/contents',
     'nested/.git/ref',
     '../relative',
     './a',
@@ -187,7 +187,7 @@ test('links, private stores, alternate data streams and device paths cannot beco
     'a\\b',
   ])
     assert.equal(allowedName(name), false)
-  for (const name of ['.git', '.jj', '.naimov', 'src/.NAIMOV']) {
+  for (const name of ['.git', '.jj', '.pavua', 'src/.PAVUA']) {
     fs.mkdirSync(file(name), { recursive: true })
     fs.writeFileSync(file(name + '/secret'), 'do not store')
   }

@@ -17,7 +17,7 @@ try {
     local = path.join(root, 'device')
   mkdirSync(project)
   mkdirSync(local)
-  const checkpoints = path.join(local, 'naimov', 'checkpoints', 'vscode')
+  const checkpoints = path.join(local, 'pavua', 'checkpoints', 'vscode')
   const opts = centralOptions(project, checkpoints, initialLocations())
   const name = 'counter.txt'
   const at = (n: number) => 'value ' + String(n).padStart(5, '0')

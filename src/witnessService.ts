@@ -67,8 +67,8 @@ export class WitnessService {
     private context: v.ExtensionContext,
     private host: Host
   ) {
-    this.bar.name = 'Pavua · GitHub witness'
-    this.bar.command = 'naimov.witnessDashboard'
+    this.bar.name = 'pavua · GitHub witness'
+    this.bar.command = 'pavua.witnessDashboard'
     this.timer = setInterval(() => this.pulse(), 10000)
     context.subscriptions.push(this.bar, { dispose: () => clearInterval(this.timer) })
   }
@@ -156,7 +156,7 @@ export class WitnessService {
           method: 'token' as const,
         },
       ],
-      { title: 'Pavua · Authorize GitHub + FreeTSA witnessing', ignoreFocusOut: true }
+      { title: 'pavua · Authorize GitHub + FreeTSA witnessing', ignoreFocusOut: true }
     )
     if (!choice) return
     let token: string | undefined
@@ -172,7 +172,7 @@ export class WitnessService {
         ignoreFocusOut: true,
         title: 'Continuous witnessing · Private pavua-witness repository',
         prompt:
-          'Use a fine-grained token with Contents write, Attestations read and Administration read. Pavua will save it in VS Code SecretStorage after confirmation.',
+          'Use a fine-grained token with Contents write, Attestations read and Administration read. pavua will save it in VS Code SecretStorage after confirmation.',
         validateInput: (t) =>
           /^github_pat_[A-Za-z0-9_]{20,250}$/.test(t)
             ? undefined
@@ -199,7 +199,7 @@ export class WitnessService {
           'Private repository · ' + repo.fullName + ' · ID ' + repo.id,
           'GitHub receives opaque record and note commitments, pseudonymous signing keys, record numbers, times, device signatures and session boundaries. No file contents, paths, note text or keystrokes are uploaded.',
           'FreeTSA receives only SHA-256 commitments with random nonces. It can see your IP address and request times. It is a separate, best-effort timestamp service.',
-          'Pavua requests both witnesses every five active minutes or 500 edits and at idle, note and session boundaries. Each checkpoint creates a private immutable release. Portable sharing also timestamps a signed digest of the selected export. Recipients see GitHub repository and account details.',
+          'pavua requests both witnesses every five active minutes or 500 edits and at idle, note and session boundaries. Each checkpoint creates a private immutable release. Portable sharing also timestamps a signed digest of the selected export. Recipients see GitHub repository and account details.',
           'Existing history is marked retrospective. Missed checkpoints queue locally and upload after reconnection. This preference persists until you disable it in Security.',
         ].join('\n\n'),
       },
@@ -274,22 +274,12 @@ export class WitnessService {
         !p.config.enabled &&
         ask &&
         this.context.extensionMode !== v.ExtensionMode.Test &&
-        !process.env.NAIMOV_EXAMPLE_ROOT
+        !process.env.PAVUA_EXAMPLE_ROOT
       ) {
         const saved = this.context.globalState.get<string>(p.slot)
         if (!saved || JSON.parse(openLine(saved, p.slot, true)).stamp !== p.config.stamp) {
-          const answer = await v.window.showInformationMessage(
-            'Enable GitHub + FreeTSA witnessing for ' + folder.name + '?',
-            {
-              modal: true,
-              detail:
-                'Choose local only to record privately without contacting either service. You can change this project’s choice in Pavua Security at any time.',
-            },
-            'Set up GitHub witnessing…',
-            'Local only'
-          )
-          if (answer === 'Set up GitHub witnessing…') await this.authorize(p)
-          else if (answer === 'Local only') await this.save(p)
+          // Local by default. Publishing always requires an explicit action.
+          await this.save(p)
         }
       }
       // Restore the retained local queue and receipts even when publication
@@ -302,7 +292,7 @@ export class WitnessService {
       const p = this.projects.get(this.key(folder))
       if (p) this.fail(p, e, true)
       void v.window.showWarningMessage(
-        'Pavua · Local recording remains available. GitHub witnessing needs attention. ' + limited(e)
+        'pavua · Local recording remains available. GitHub witnessing needs attention. ' + limited(e)
       )
     }
   }
@@ -349,9 +339,9 @@ export class WitnessService {
       ledger.share(result.shareTag)
       this.notify(p)
       this.startSync(p)
-      return 'GitHub checkpoint queued for this exact export. Check Pavua Security for confirmation.'
+      return 'GitHub checkpoint queued for this exact export. Check pavua Security for confirmation.'
     } catch {
-      return 'GitHub checkpoint unavailable. The local share is saved. Open Pavua Security to retry.'
+      return 'GitHub checkpoint unavailable. The local share is saved. Open pavua Security to retry.'
     }
   }
 
@@ -675,7 +665,7 @@ export class WitnessService {
               : 'On'
       this.bar.text = '$(shield) Witness · ' + status
       this.bar.tooltip =
-        projects.map((it) => it.folder.name + ' · ' + this.state(it)).join('\n') + '\nOpen Pavua Security'
+        projects.map((it) => it.folder.name + ' · ' + this.state(it)).join('\n') + '\nOpen pavua Security'
       this.bar.backgroundColor = ['Conflict', 'Needs attention'].includes(status)
         ? new v.ThemeColor('statusBarItem.warningBackground')
         : undefined
@@ -766,7 +756,7 @@ export class WitnessService {
           {
             modal: true,
             detail:
-              'Pavua checks every remote checkpoint against this stopped journal. Both branches are retained. Incompatible edits and missing published records block continuation. A signed recovery record will disclose the divergence.',
+              'pavua checks every remote checkpoint against this stopped journal. Both branches are retained. Incompatible edits and missing published records block continuation. A signed recovery record will disclose the divergence.',
           },
           'Reconcile compatible history'
         )) !== 'Reconcile compatible history'

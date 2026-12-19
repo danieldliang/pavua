@@ -243,7 +243,7 @@ async function update(root: string, entry: Target, made: string[], checkDirty?: 
   const content = after && Buffer.from(after.data)
   if (content && hash(content) !== after!.hash) throw Error('Modified restore preview.')
   if (before && after && content) {
-    const staged = path.join(path.dirname(file), '.naimov-restore-' + randomUUID() + '.tmp')
+    const staged = path.join(path.dirname(file), '.pavua-restore-' + randomUUID() + '.tmp')
     const created = await writeNew(staged, content, after.mode)
     try {
       const original = await checkCurrent(file, before)

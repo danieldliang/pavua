@@ -96,7 +96,7 @@ print('Node CLI passed file-only verification, individual expected-value checks 
 def download_report(page):
     with page.expect_download() as download:
         page.locator('#download').press('Enter')
-    assert download.value.suggested_filename == 'Pavua-verification.json'
+    assert download.value.suggested_filename == 'pavua-verification.json'
     return json.loads(download.value.path().read_bytes())
 
 
@@ -107,7 +107,7 @@ def browser_test(chrome, width, scheme):
     page.on('request', lambda request: requests.append(request.url)
             if request.url.startswith(('http:', 'https:')) else None)
     page.context.set_offline(True)
-    page.goto((directory/'Pavua-Verify.html').as_uri())
+    page.goto((directory/'pavua-verify.html').as_uri())
     page.locator('#share').set_input_files(share)
     page.locator('#verdict[data-state=verified]').wait_for()
     assert page.locator('#pins').get_attribute('open') is None

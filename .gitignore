@@ -2,12 +2,9 @@ node_modules/
 dist/
 *.vsix
 .test/
-.naimov/
 .pavua/
 *.pavua-share
-*.naimov-share
 *.pavua-key
-*.naimov-key
 *.dpapi
 *.key
 .env*

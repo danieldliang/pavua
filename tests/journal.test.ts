@@ -28,7 +28,7 @@ function fixture(t: import('node:test').TestContext) {
   })
   return {
     project,
-    directory: path.join(project, '.naimov', 'vscode'),
+    directory: path.join(project, '.pavua', 'vscode'),
     checkpoints: path.join(project, 'external'),
   }
 }
@@ -63,7 +63,7 @@ test('BLAKE3 matches a known vector, UTF-8 and UTF-16 offsets differ', (t) => {
   const state = inspect(opts, true, { path: file, through: new Date(time + 3).toISOString() })
   assert.equal(state.result, checkpoint.text)
   assert.equal(state.anchored, state.seq)
-  assert.equal(fs.readFileSync(path.join(opts.project, '.gitignore'), 'utf8'), '.naimov/\n')
+  assert.equal(fs.readFileSync(path.join(opts.project, '.gitignore'), 'utf8'), '.pavua/\n')
 })
 
 test('daily rotation, rename identity, restart, durable anchors, no duplicate writers', (t) => {
@@ -82,7 +82,7 @@ test('daily rotation, rename identity, restart, durable anchors, no duplicate wr
   assert.equal(new Set([...rows(opts.directory)].filter((r) => r.file_id).map((r) => r.file_id)).size, 1)
   assert.equal(inspect(opts, true, { path: moved, through: 999 }).result, open.text)
   assert.throws(() => inspect(opts, true, { path: file, through: 999 }), /No document/)
-  assert.equal(fs.readFileSync(path.join(opts.project, '.gitignore'), 'utf8'), '.naimov/\n')
+  assert.equal(fs.readFileSync(path.join(opts.project, '.gitignore'), 'utf8'), '.pavua/\n')
 })
 
 test('corruption, redaction, independent anchor and chain recovery', (t) => {
@@ -141,9 +141,9 @@ test('intent heuristics and recursive exclusions', () => {
   assert.equal(describeIntent([chg(0, 1, '')], { selections: sel }).intent, 'backspace')
   assert.equal(describeIntent([chg(0, 1, '')], { reason: 1, command: 'cut' }).intent, 'undo')
   assert.equal(describeIntent([chg(0, 1, '')], { command: 'cut' }).intent, 'cut')
-  for (const p of ['.naimov/x', 'foo/.NAIMOV/log', '../secret', 'D:/x', '/outside', 'dir/.naimov. /x'])
+  for (const p of ['.pavua/x', 'foo/.PAVUA/log', '../secret', 'D:/x', '/outside', 'dir/.pavua. /x'])
     assert.ok(exclude(p))
-  assert.equal(exclude('src/.naimov-helper/x'), false)
+  assert.equal(exclude('src/.pavua-helper/x'), false)
 })
 
 test('paused edits preserve net difference without splitting surrogate pairs', (t) => {
@@ -261,10 +261,10 @@ test('canonical project storage, exclusive project writer and no project metadat
   const expected = hash(fs.realpathSync.native(project).replaceAll('\\', '/').toLowerCase())
   assert.equal(projectId(project), expected)
   assert.equal(canonical('\\\\?\\' + project), canonical(project))
-  assert.equal(external.directory, path.join(selected, 'naimov', expected.slice(0, 24), 'vscode'))
+  assert.equal(external.directory, path.join(selected, 'pavua', expected.slice(0, 24), 'vscode'))
   const j = new Journal(external, new Date(time))
   assert.equal(fs.existsSync(path.join(project, '.gitignore')), false)
-  assert.equal(fs.existsSync(path.join(project, '.naimov')), false)
+  assert.equal(fs.existsSync(path.join(project, '.pavua')), false)
   assert.throws(() => new Journal(local, new Date(time)), /writer/)
   j.write([open, edit, checkpoint])
   j.close(new Date(time + 5))
@@ -404,10 +404,10 @@ test('default storage recognizes the prior release without migration', (t) => {
 test('both generations of private recovery files are excluded from editor and disk capture', () => {
   for (const f of [
     'private.pavua-key',
-    'folder/team.NAIMOV-KEY',
+    'folder/team.PAVUA-KEY',
     'dir/mine.PaVuA-kEy',
     'folder/keys.pavua-key/sub',
-    'secret.naimov-key. ',
+    'secret.pavua-key. ',
   ]) {
     assert.ok(exclude(f))
     assert.ok(!allowedName(f))

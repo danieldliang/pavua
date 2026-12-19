@@ -1,3 +1,4 @@
+import { previous } from '../src/compat'
 import { shareTag } from '../src/githubWitness'
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
@@ -32,7 +33,7 @@ async function workspace(t: TestContext) {
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 4, retryDelay: 120 })
   })
   setSecret(newSecret())
-  const options = optionsFor(project, path.join(home, 'naimov', 'checkpoints', 'vscode'), initialLocations())
+  const options = optionsFor(project, path.join(home, 'pavua', 'checkpoints', 'vscode'), initialLocations())
   const now = Date.now()
   const journal = new Journal(options, new Date(now))
   try {
@@ -180,7 +181,7 @@ test('compare reads bounded native selections and refuses hidden final states', 
   assert.throws(() => compare(0, candidate), /limit/)
 })
 
-test('Pavua reads both current and legacy share extensions while rejecting unrelated files', async (t) => {
+test('pavua reads both current and legacy share extensions while rejecting unrelated files', async (t) => {
   const { engine, preview, dir, out } = await workspace(t)
   const proof = engine.prepareShare({
     ...preview,
@@ -193,7 +194,11 @@ test('Pavua reads both current and legacy share extensions while rejecting unrel
   fs.writeFileSync(out, proof.bytes, { flag: 'wx' })
   const current = readProof(out, pins)
   assert.equal(current.header.notes[0].note, 'Signed author note.')
-  for (const [index, ext] of ['.naimov-share', '.PAVUA-SHARE', '.NAIMOV-SHARE'].entries()) {
+  for (const [index, ext] of [
+    '.' + previous + '-share',
+    '.PAVUA-SHARE',
+    '.' + previous.toUpperCase() + '-SHARE',
+  ].entries()) {
     const target = path.join(dir, 'legacy-' + index + ext)
     fs.copyFileSync(out, target)
     assert.deepEqual(readProof(target, pins).header, current.header)

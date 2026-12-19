@@ -1,15 +1,15 @@
 {
-  "name": "naimov-vscode",
-  "displayName": "Pavua",
+  "name": "pavua-vscode",
+  "displayName": "pavua",
   "icon": "media/pavua.png",
   "galleryBanner": {
     "color": "#101d25",
     "theme": "dark"
   },
   "description": "Provenance And Verification Using Attestations. Record and replay edits. Share signed history with offline GitHub and FreeTSA verification.",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "private": true,
-  "publisher": "naimov",
+  "publisher": "pavua",
   "license": "Apache-2.0",
   "engines": {
     "vscode": "^1.120.0",
@@ -34,362 +34,362 @@
   "contributes": {
     "commands": [
       {
-        "command": "naimov.browser",
-        "category": "Pavua",
+        "command": "pavua.browser",
+        "category": "pavua",
         "title": "Open History Browser",
         "icon": "$(history)"
       },
       {
-        "command": "naimov.start",
+        "command": "pavua.start",
         "title": "Start Workspace History",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.startLoose",
+        "command": "pavua.startLoose",
         "title": "Start Loose File and Untitled History",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.stop",
+        "command": "pavua.stop",
         "title": "Stop History",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.pause",
+        "command": "pavua.pause",
         "title": "Pause History",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.resume",
+        "command": "pavua.resume",
         "title": "Resume History",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.verify",
+        "command": "pavua.verify",
         "title": "Verify History",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.verifyFull",
+        "command": "pavua.verifyFull",
         "title": "Verify History and Replay",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.openLog",
+        "command": "pavua.openLog",
         "title": "Open Current Log",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.manage",
+        "command": "pavua.manage",
         "title": "Manage History",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.armTerminal",
+        "command": "pavua.armTerminal",
         "title": "Record Next Project Terminal Command and Output",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.cancelTerminal",
+        "command": "pavua.cancelTerminal",
         "title": "Cancel Terminal Recording",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.replay",
+        "command": "pavua.replay",
         "title": "Reconstruct File from History",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.chooseLocation",
+        "command": "pavua.chooseLocation",
         "title": "Choose History Location",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.locations",
+        "command": "pavua.locations",
         "title": "History Locations and Status",
-        "category": "Pavua"
+        "category": "pavua"
       },
       {
-        "command": "naimov.analytics",
-        "category": "Pavua",
+        "command": "pavua.analytics",
+        "category": "pavua",
         "title": "Open Analytics"
       },
       {
-        "command": "naimov.settings",
-        "category": "Pavua",
+        "command": "pavua.settings",
+        "category": "pavua",
         "title": "Settings"
       },
       {
-        "command": "naimov.witnessDashboard",
-        "category": "Pavua",
+        "command": "pavua.witnessDashboard",
+        "category": "pavua",
         "title": "Open Security Dashboard"
       },
       {
-        "command": "naimov.enableWitness",
-        "category": "Pavua",
+        "command": "pavua.enableWitness",
+        "category": "pavua",
         "title": "Enable Continuous Witnessing"
       },
       {
-        "command": "naimov.disableWitness",
-        "category": "Pavua",
+        "command": "pavua.disableWitness",
+        "category": "pavua",
         "title": "Disable Continuous Witnessing"
       },
       {
-        "command": "naimov.storage",
-        "category": "Pavua",
+        "command": "pavua.storage",
+        "category": "pavua",
         "title": "Manage Storage"
       },
       {
-        "command": "naimov.captureMode",
-        "category": "Pavua",
+        "command": "pavua.captureMode",
+        "category": "pavua",
         "title": "Choose Recording Sources"
       },
       {
-        "command": "naimov.security",
-        "category": "Pavua",
+        "command": "pavua.security",
+        "category": "pavua",
         "title": "Encryption and Recovery Keys"
       },
       {
-        "command": "naimov.saveRecoveryKey",
-        "category": "Pavua",
+        "command": "pavua.saveRecoveryKey",
+        "category": "pavua",
         "title": "Save Offline Recovery Key"
       },
       {
-        "command": "naimov.restoreRecoveryKey",
-        "category": "Pavua",
+        "command": "pavua.restoreRecoveryKey",
+        "category": "pavua",
         "title": "Restore Recovery Key"
       },
       {
-        "command": "naimov.setupGitHub",
-        "category": "Pavua",
+        "command": "pavua.setupGitHub",
+        "category": "pavua",
         "title": "Set Up GitHub Witness Repository"
       },
       {
-        "command": "naimov.witnessShare",
-        "category": "Pavua",
+        "command": "pavua.witnessShare",
+        "category": "pavua",
         "title": "Witness Signed Share on GitHub"
       },
       {
-        "command": "naimov.verifyShare",
-        "category": "Pavua",
+        "command": "pavua.verifyShare",
+        "category": "pavua",
         "title": "Verify Shared History"
       }
     ],
     "keybindings": [
       {
         "key": "ctrl+v",
-        "command": "naimov.intent.pasted",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.pasted && !editorReadonly"
+        "command": "pavua.intent.pasted",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.pasted && !editorReadonly"
       },
       {
         "key": "shift+insert",
-        "command": "naimov.intent.pasted",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.pasted && !editorReadonly"
+        "command": "pavua.intent.pasted",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.pasted && !editorReadonly"
       },
       {
         "key": "ctrl+c",
-        "command": "naimov.intent.copied",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.copied && !findWidgetVisible"
+        "command": "pavua.intent.copied",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.copied && !findWidgetVisible"
       },
       {
         "key": "ctrl+x",
-        "command": "naimov.intent.cut",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.cut && !editorReadonly"
+        "command": "pavua.intent.cut",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.cut && !editorReadonly"
       },
       {
         "key": "tab",
-        "command": "naimov.intent.inline_accept",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.inline_accept && inlineSuggestionVisible && !suggestWidgetVisible && !editorTabMovesFocus && !inSnippetMode"
+        "command": "pavua.intent.inline_accept",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.inline_accept && inlineSuggestionVisible && !suggestWidgetVisible && !editorTabMovesFocus && !inSnippetMode"
       },
       {
         "key": "tab",
-        "command": "naimov.intent.autocomplete_accept",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.autocomplete_accept && suggestWidgetVisible && suggestWidgetHasFocusedSuggestion && !editorTabMovesFocus"
+        "command": "pavua.intent.autocomplete_accept",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.autocomplete_accept && suggestWidgetVisible && suggestWidgetHasFocusedSuggestion && !editorTabMovesFocus"
       },
       {
         "key": "enter",
-        "command": "naimov.intent.autocomplete_accept",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.autocomplete_accept && suggestWidgetVisible && suggestWidgetHasFocusedSuggestion && acceptSuggestionOnEnter && suggestionMakesTextEdit && !suggestionHasInsertAndReplaceRange"
+        "command": "pavua.intent.autocomplete_accept",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.autocomplete_accept && suggestWidgetVisible && suggestWidgetHasFocusedSuggestion && acceptSuggestionOnEnter && suggestionMakesTextEdit && !suggestionHasInsertAndReplaceRange"
       },
       {
         "key": "shift+alt+f",
-        "command": "naimov.intent.format_document",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.format_document && editorHasDocumentFormattingEditProvider && !editorReadonly"
+        "command": "pavua.intent.format_document",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.format_document && editorHasDocumentFormattingEditProvider && !editorReadonly"
       },
       {
         "key": "f2",
-        "command": "naimov.intent.rename_symbol",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.rename_symbol && editorHasRenameProvider && !editorReadonly"
+        "command": "pavua.intent.rename_symbol",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.rename_symbol && editorHasRenameProvider && !editorReadonly"
       },
       {
         "key": "ctrl+[",
-        "command": "naimov.intent.outdent",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.outdent && !editorReadonly"
+        "command": "pavua.intent.outdent",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.outdent && !editorReadonly"
       },
       {
         "key": "ctrl+]",
-        "command": "naimov.intent.indent",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.indent && !editorReadonly"
+        "command": "pavua.intent.indent",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.indent && !editorReadonly"
       },
       {
         "key": "alt+up",
-        "command": "naimov.intent.move_lines_up",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.move_lines_up && !editorReadonly"
+        "command": "pavua.intent.move_lines_up",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.move_lines_up && !editorReadonly"
       },
       {
         "key": "alt+down",
-        "command": "naimov.intent.move_lines_down",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.move_lines_down && !editorReadonly"
+        "command": "pavua.intent.move_lines_down",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.move_lines_down && !editorReadonly"
       },
       {
         "key": "shift+alt+up",
-        "command": "naimov.intent.duplicate_lines_up",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.duplicate_lines_up && !editorReadonly"
+        "command": "pavua.intent.duplicate_lines_up",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.duplicate_lines_up && !editorReadonly"
       },
       {
         "key": "shift+alt+down",
-        "command": "naimov.intent.duplicate_lines_down",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.duplicate_lines_down && !editorReadonly"
+        "command": "pavua.intent.duplicate_lines_down",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.duplicate_lines_down && !editorReadonly"
       },
       {
         "key": "ctrl+shift+k",
-        "command": "naimov.intent.delete_line",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.delete_line && !editorReadonly"
+        "command": "pavua.intent.delete_line",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.delete_line && !editorReadonly"
       },
       {
         "key": "ctrl+.",
-        "command": "naimov.intent.code_action",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.code_action && editorHasCodeActionsProvider && !editorReadonly"
+        "command": "pavua.intent.code_action",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.code_action && editorHasCodeActionsProvider && !editorReadonly"
       },
       {
         "key": "tab",
-        "command": "naimov.intent.snippet_next",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.snippet_next && inSnippetMode && hasNextTabstop && !suggestWidgetVisible && !editorTabMovesFocus"
+        "command": "pavua.intent.snippet_next",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.snippet_next && inSnippetMode && hasNextTabstop && !suggestWidgetVisible && !editorTabMovesFocus"
       },
       {
         "key": "ctrl+h",
-        "command": "naimov.intent.replace_ui",
-        "when": "naimov.recording && editorTextFocus && config.naimov.shortcuts.replace_ui && !editorReadonly"
+        "command": "pavua.intent.replace_ui",
+        "when": "pavua.recording && editorTextFocus && config.pavua.shortcuts.replace_ui && !editorReadonly"
       }
     ],
     "configuration": {
-      "title": "Pavua",
+      "title": "pavua",
       "properties": {
-        "naimov.openHistoryOnStartup": {
+        "pavua.openHistoryOnStartup": {
           "type": "boolean",
           "default": false,
           "scope": "application",
           "description": "Open the history browser when a single trusted local folder opens. Recording stays off until explicitly started."
         },
-        "naimov.shortcuts.pasted": {
+        "pavua.shortcuts.pasted": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.clipboardPasteAction while recording in the active editor."
         },
-        "naimov.shortcuts.copied": {
+        "pavua.shortcuts.copied": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.clipboardCopyAction while recording in the active editor."
         },
-        "naimov.shortcuts.cut": {
+        "pavua.shortcuts.cut": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.clipboardCutAction while recording in the active editor."
         },
-        "naimov.shortcuts.inline_accept": {
+        "pavua.shortcuts.inline_accept": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.inlineSuggest.commit while recording in the active editor."
         },
-        "naimov.shortcuts.autocomplete_accept": {
+        "pavua.shortcuts.autocomplete_accept": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label acceptSelectedSuggestion while recording in the active editor."
         },
-        "naimov.shortcuts.format_document": {
+        "pavua.shortcuts.format_document": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.formatDocument while recording in the active editor."
         },
-        "naimov.shortcuts.rename_symbol": {
+        "pavua.shortcuts.rename_symbol": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.rename while recording in the active editor."
         },
-        "naimov.shortcuts.outdent": {
+        "pavua.shortcuts.outdent": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.outdentLines while recording in the active editor."
         },
-        "naimov.shortcuts.indent": {
+        "pavua.shortcuts.indent": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.indentLines while recording in the active editor."
         },
-        "naimov.shortcuts.move_lines_up": {
+        "pavua.shortcuts.move_lines_up": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.moveLinesUpAction while recording in the active editor."
         },
-        "naimov.shortcuts.move_lines_down": {
+        "pavua.shortcuts.move_lines_down": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.moveLinesDownAction while recording in the active editor."
         },
-        "naimov.shortcuts.duplicate_lines_up": {
+        "pavua.shortcuts.duplicate_lines_up": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.copyLinesUpAction while recording in the active editor."
         },
-        "naimov.shortcuts.duplicate_lines_down": {
+        "pavua.shortcuts.duplicate_lines_down": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.copyLinesDownAction while recording in the active editor."
         },
-        "naimov.shortcuts.delete_line": {
+        "pavua.shortcuts.delete_line": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.deleteLines while recording in the active editor."
         },
-        "naimov.shortcuts.code_action": {
+        "pavua.shortcuts.code_action": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.quickFix while recording in the active editor."
         },
-        "naimov.shortcuts.snippet_next": {
+        "pavua.shortcuts.snippet_next": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label jumpToNextSnippetPlaceholder while recording in the active editor."
         },
-        "naimov.shortcuts.replace_ui": {
+        "pavua.shortcuts.replace_ui": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Label editor.action.startFindReplaceAction while recording in the active editor."
         },
-        "naimov.terminalOutput": {
+        "pavua.terminalOutput": {
           "type": "boolean",
           "default": true,
           "scope": "application",
           "description": "Allow explicitly arming the next command in a project terminal. No terminal contents are recorded until armed."
         },
-        "naimov.shortcuts.typed": {
+        "pavua.shortcuts.typed": {
           "type": "boolean",
           "scope": "application",
           "default": true,
@@ -398,9 +398,9 @@
       }
     },
     "views": {
-      "naimov": [
+      "pavua": [
         {
-          "id": "naimov.historyView",
+          "id": "pavua.historyView",
           "name": "Workspace",
           "when": "isWorkspaceTrusted"
         }
@@ -409,19 +409,19 @@
     "menus": {
       "explorer/context": [
         {
-          "command": "naimov.verifyShare",
+          "command": "pavua.verifyShare",
           "group": "navigation@50",
-          "when": "resourceScheme == file && isWorkspaceTrusted && (resourceExtname == .pavua-share || resourceExtname == .naimov-share)"
+          "when": "resourceScheme == file && isWorkspaceTrusted && resourceExtname == .pavua-share"
         },
         {
-          "command": "naimov.browser",
+          "command": "pavua.browser",
           "group": "navigation@51",
           "when": "resourceScheme == file && isWorkspaceTrusted"
         }
       ],
       "editor/title": [
         {
-          "command": "naimov.browser",
+          "command": "pavua.browser",
           "group": "navigation@75",
           "when": "resourceScheme == file && isWorkspaceTrusted"
         }
@@ -430,8 +430,8 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "naimov",
-          "title": "Pavua",
+          "id": "pavua",
+          "title": "pavua",
           "icon": "media/pavua.svg"
         }
       ]

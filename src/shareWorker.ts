@@ -1,3 +1,4 @@
+import { previous } from './compat'
 import { verificationReport } from './verificationReport'
 import { shareTag } from './githubWitness'
 import * as fs from 'node:fs'
@@ -18,11 +19,11 @@ import { blake3 } from '@noble/hashes/blake3.js'
 function boundedFile(file: string, maxBytes: number, share: boolean) {
   if (
     !path.isAbsolute(file) ||
-    (share && !['.pavua-share', '.naimov-share'].includes(path.extname(file).toLowerCase())) ||
+    (share && !['.pavua-share', '.' + previous + '-share'].includes(path.extname(file).toLowerCase())) ||
     file.startsWith('\\\\') ||
     file.slice(path.parse(file).root.length).includes(':')
   )
-    throw Error('Choose a local .pavua-share or legacy .naimov-share file.')
+    throw Error('Choose a local .pavua-share file.')
   const before = fs.lstatSync(file, { bigint: true })
   if (
     !before.isFile() ||

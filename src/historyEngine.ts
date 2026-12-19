@@ -1,3 +1,4 @@
+import { privatePart } from './compat'
 import { shareTag } from './githubWitness'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -34,7 +35,7 @@ const byTime = order
 const validPath = (s: string) =>
   s.length > 0 &&
   !/[\x00-\x1f:]/.test(s) &&
-  s.split(/[\\/]/).every((p) => p && p !== '.' && p !== '..' && p.toLowerCase() !== '.naimov')
+  s.split(/[\\/]/).every((p) => p && p !== '.' && p !== '..' && !privatePart(p))
 const eventRef = (e: Event) => ({
   id: e.id,
   seq: e.seq,

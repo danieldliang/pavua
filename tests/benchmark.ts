@@ -22,7 +22,7 @@ async function main() {
   const project = fs.mkdtempSync(path.join(base, 'bench-'))
   const options = {
     project,
-    directory: path.join(project, '.naimov', 'vscode'),
+    directory: path.join(project, '.pavua', 'vscode'),
     checkpoints: path.join(project, 'external'),
   }
   const s = new Session(

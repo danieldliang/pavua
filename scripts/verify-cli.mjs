@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Offline CLI for the adjacent Pavua library. Local paths must come from
+// Offline CLI for the adjacent pavua library. Local paths must come from
 // the command line. No paths are resolved from evidence supplied by an author.
 import { openSync, fstatSync, readSync, closeSync, realpathSync, lstatSync, constants } from 'node:fs'
 import { resolve } from 'node:path'
@@ -15,7 +15,7 @@ import {
 import { labels, normalizePins, origin, source, summary } from '../web/offline.common'
 
 const usage = [
-  'Pavua ' + verifierVersion + '  |  Offline history verifier',
+  'pavua ' + verifierVersion + '  |  Offline history verifier',
   '',
   'node pavua-verify.cjs [options] <file.pavua-share>',
   '  -h, --help                         Show this help',

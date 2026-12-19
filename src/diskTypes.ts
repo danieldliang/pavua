@@ -1,3 +1,4 @@
+import { privatePart, keyFile } from './compat'
 import type { Activity } from './model'
 
 export type DiskReason = 'startup' | 'change' | 'rescan' | 'resume' | 'shutdown'
@@ -48,8 +49,8 @@ export function allowedName(relative: string) {
         (part) =>
           !!part &&
           !/[ .]$/.test(part) &&
-          !/\.(?:pavua|naimov)-key$/i.test(part) &&
-          !/^\.(?:naimov|git|jj|svn|hg)$/i.test(part) &&
+          !keyFile(part) && !privatePart(part) &&
+          !/^\.(?:git|jj|svn|hg)$/i.test(part) &&
           !/^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9¹²³]) *(?:\.|$)/i.test(part)
       )
   )

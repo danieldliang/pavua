@@ -2,7 +2,7 @@ import { digest } from './continuity'
 import { authority, freeRevocations, gitHubTrustFrom } from './attestRoots'
 import type { PortableResult } from './portable'
 
-export const verifierVersion = '1.3.0'
+export const verifierVersion = '2.0.0'
 export type Comparison = { path: string; matches: boolean }
 const trustSha256 = digest(JSON.stringify([gitHubTrustFrom, authority, freeRevocations]))
 // Pure, deterministic output. Keep source text, notes, candidate locations,

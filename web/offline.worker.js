@@ -53,11 +53,11 @@ function revisions(a, b) {
 async function receive(msg) {
   if (msg.type === 'verify') {
     checked = undefined
-    const file = msg.file
-    if (!(file instanceof File) || file.size > MAX_PORTABLE_BYTES)
+    const file = msg.bytes
+    if (!(file instanceof ArrayBuffer) || file.byteLength > MAX_PORTABLE_BYTES)
       throw Error('Choose a share within the supported size limit.')
     const pins = normalizePins(msg.pins)
-    checked = await verifyPortable(new Uint8Array(await file.arrayBuffer()), pins)
+    checked = await verifyPortable(new Uint8Array(file), pins)
     const { proof, verified, events } = checked
     const previous = new Map()
     self.postMessage({
@@ -92,19 +92,19 @@ async function receive(msg) {
     return
   }
   if (msg.type === 'compare') {
-    const { file, index, ticket } = msg
+    const { bytes: file, index, ticket } = msg
     const expected = checked.verified.files[index]
     if (expected?.status !== 'verified' || !expected.digest)
       throw Error('No final disclosed snapshot is available.')
-    if (!(file instanceof File) || file.size > MAX_SNAPSHOT_BYTES)
+    if (!(file instanceof ArrayBuffer) || file.byteLength > MAX_SNAPSHOT_BYTES)
       throw Error('The candidate exceeds the snapshot size limit.')
-    const digest = Buffer.from(blake3(new Uint8Array(await file.arrayBuffer()))).toString('hex')
+    const digest = Buffer.from(blake3(new Uint8Array(file))).toString('hex')
     const matches = digest === expected.digest
     self.postMessage({
       type: 'compared',
       ticket,
       matches,
-      name: file.name,
+      name: msg.name,
       verificationReport: verificationReport(checked, [{ path: expected.path, matches }]),
     })
   }

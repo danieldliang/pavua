@@ -1,3 +1,4 @@
+import { previous } from './compat'
 import * as v from 'vscode'
 import { checkHistory, checkGitHub, publishGitHub, setupGitHub } from './githubUI'
 import { fingerprint } from './secure'
@@ -219,7 +220,7 @@ export class ShareUI {
         notes.length
           ? 'Signed author notes (' +
             notes.length +
-            ') · Full text will be readable. Notes are signed when exported and may mention hidden content. Recipients can read them in Pavua or the offline readers.\n' +
+            ') · Full text will be readable. Notes are signed when exported and may mention hidden content. Recipients can read them in pavua or the offline readers.\n' +
             notes
               .slice(0, 6)
               .map((m) => '#' + m.seq + ' · ' + showPath(m.title))
@@ -237,7 +238,7 @@ export class ShareUI {
         ? [
             'Include portable proofs to let the recipient verify timestamps offline. Proofs expose the GitHub account, repository, IDs, times and signed checkpoints through this cutoff.',
             portableMode === 'online'
-              ? 'Pavua will request GitHub and FreeTSA timestamps for this signed disclosure after you choose a destination. Publication may complete even if saving is interrupted. Missing proofs will be shown.'
+              ? 'pavua will request GitHub and FreeTSA timestamps for this signed disclosure after you choose a destination. Publication may complete even if saving is interrupted. Missing proofs will be shown.'
               : 'Witnessing is disabled. Only cached evidence will be used.',
             'Choose Local signature only to exclude provider evidence and skip timestamp requests for this export.',
           ].join('\n\n')
@@ -252,7 +253,7 @@ export class ShareUI {
       const dest = await v.window.showSaveDialog({
         title: 'Save a new share outside the project and history stores',
         saveLabel: 'Save new share',
-        filters: { 'Pavua history': ['pavua-share'] },
+        filters: { 'pavua history': ['pavua-share'] },
         defaultUri: v.Uri.file(
           path.join(path.dirname(this.project), 'history-through-' + result.through + extension)
         ),
@@ -270,7 +271,7 @@ export class ShareUI {
           ? await v.window.withProgress(
               {
                 location: v.ProgressLocation.Notification,
-                title: 'Pavua · Collecting and checking offline evidence…',
+                title: 'pavua · Collecting and checking offline evidence…',
               },
               () => this.portable!.build(result, portableMode, recheck)
             )
@@ -290,7 +291,7 @@ export class ShareUI {
         try {
           await v.env.clipboard.writeText(text)
         } catch {
-          void v.window.showWarningMessage('Your share is saved. Pavua could not write to the clipboard.')
+          void v.window.showWarningMessage('Your share is saved. pavua could not write to the clipboard.')
         }
       }
       const response = await offerShareActions(
@@ -316,7 +317,7 @@ export class ShareUI {
       if (response === 'Copy verification details') {
         await copy(
           [
-            'Pavua · signed through record #' +
+            'pavua · signed through record #' +
               result.through +
               (notes.length ? ' · author notes included (' + notes.length + ')' : ''),
             'Signer fingerprint (SHA-256)',
@@ -345,7 +346,7 @@ async function offerCheckpoint(
     await publishGitHub(context, share)
   } catch (e) {
     void v.window.showWarningMessage(
-      'Pavua · The local share is unchanged. GitHub checkpoint not confirmed. ' + (e as Error).message
+      'pavua · The local share is unchanged. GitHub checkpoint not confirmed. ' + (e as Error).message
     )
   }
 }
@@ -355,12 +356,12 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
     ? [resource]
     : await v.window.showOpenDialog({
         title: publish
-          ? 'Choose a share signed by your active Pavua profile'
-          : 'Verify and replay a shared Pavua history',
+          ? 'Choose a share signed by your active pavua profile'
+          : 'Verify and replay a shared pavua history',
         canSelectFiles: true,
         canSelectFolders: false,
         canSelectMany: false,
-        filters: { 'Pavua history': ['pavua-share', 'naimov-share'] },
+        filters: { 'pavua history': ['pavua-share', previous + '-share'] },
       })
   if (!choice) return
   const file = choice[0]
@@ -429,8 +430,8 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
       return
     }
     const view = (panel = v.window.createWebviewPanel(
-      'naimov.share',
-      'Pavua · Shared history #' + header.through,
+      'pavua.share',
+      'pavua · Shared history #' + header.through,
       v.ViewColumn.Active,
       {
         enableScripts: true,
@@ -474,7 +475,7 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
         const dest = await v.window.showSaveDialog({
           title: 'Save a new verification report outside projects and private storage',
           saveLabel: 'Save new report',
-          filters: { 'Pavua verification report': ['json'] },
+          filters: { 'pavua verification report': ['json'] },
         })
         if (!dest || !current()) return
         if (dest.scheme !== 'file' || dest.authority || path.extname(dest.fsPath).toLowerCase() !== '.json')
@@ -506,7 +507,7 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
           [...comparisons].map(([index, matches]) => ({ path: header.files[index].path, matches }))
         )
         await exportFile(output, Buffer.from(JSON.stringify(report, null, 2) + '\n'))
-        if (!disposed) void v.window.showInformationMessage('Saved a new Pavua verification report.')
+        if (!disposed) void v.window.showInformationMessage('Saved a new pavua verification report.')
       } catch {
         if (!disposed)
           void v.window.showWarningMessage(
@@ -715,25 +716,25 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
 
 export function registerShareViewer(context: v.ExtensionContext) {
   context.subscriptions.push(
-    v.commands.registerCommand('naimov.setupGitHub', async () => {
+    v.commands.registerCommand('pavua.setupGitHub', async () => {
       try {
         await setupGitHub(context)
       } catch (e) {
-        void v.window.showErrorMessage('Pavua · ' + (e as Error).message)
+        void v.window.showErrorMessage('pavua · ' + (e as Error).message)
       }
     }),
-    v.commands.registerCommand('naimov.witnessShare', async () => {
+    v.commands.registerCommand('pavua.witnessShare', async () => {
       try {
         await openShare(context, true)
       } catch (e) {
-        void v.window.showErrorMessage('Pavua · ' + (e as Error).message)
+        void v.window.showErrorMessage('pavua · ' + (e as Error).message)
       }
     }),
-    v.commands.registerCommand('naimov.verifyShare', async (resource?: v.Uri) => {
+    v.commands.registerCommand('pavua.verifyShare', async (resource?: v.Uri) => {
       try {
         await openShare(context, false, resource)
       } catch (e) {
-        void v.window.showErrorMessage('Pavua · ' + (e as Error).message)
+        void v.window.showErrorMessage('pavua · ' + (e as Error).message)
       }
     })
   )
@@ -749,7 +750,7 @@ export function replayPage() {
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pavua · Shared history</title>
+<title>pavua · Shared history</title>
 <style nonce="${nonce}">
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -1482,7 +1483,7 @@ function witnessStatus(data){
     detail='Check this exact share against an immutable release tag in a repository you trust.'
   }else if(checking){
     label='Checking GitHub export…'
-    detail='Pavua will compare the tag with a digest of this exact share.'
+    detail='pavua will compare the tag with a digest of this exact share.'
   }else if(state==='verified'&&typeof data.repo==='string'&&data.repo.trim()&&
       typeof data.publishedAt==='string'&&Number.isFinite(Date.parse(data.publishedAt))){
     label='GitHub export matched · '+clean(data.repo)
@@ -1491,7 +1492,7 @@ function witnessStatus(data){
   }else{
     state='unavailable'
     label='GitHub export unverified'
-    detail=typeof data.detail==='string'&&data.detail.trim()?clean(data.detail):'Pavua could not confirm a matching immutable release tag.'
+    detail=typeof data.detail==='string'&&data.detail.trim()?clean(data.detail):'pavua could not confirm a matching immutable release tag.'
   }
   $('witness').dataset.state=state
   text('witnessHeading',label)
@@ -1540,7 +1541,7 @@ function continuityStatus(data,offline=false){
   const result=['verified','partial','conflict','local'].includes(state)
   const detail=state==='checking'?'Reviewing the checkpoint chain through the disclosed endpoint.':
     !malformed&&state!=='idle'&&typeof data.detail==='string'&&data.detail.trim()?clean(data.detail):
-    state==='unavailable'?'Pavua could not confirm continuity. Check your access and try again.':''
+    state==='unavailable'?'pavua could not confirm continuity. Check your access and try again.':''
   text('continuityHeading',titles.get(state))
   text('continuityDetail',detail)
   section.hidden=state==='idle'

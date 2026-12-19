@@ -1,3 +1,4 @@
+import { privatePart, keyFile } from './compat'
 export type SelectionFrame = {
   anchor: [number, number]
   active: [number, number]
@@ -59,7 +60,7 @@ export type Message =
   | { type: 'read'; options: OpenOptions; full: boolean; target?: { path: string; through: number | string } }
   | { type: 'receipts'; options: OpenOptions }
   | { type: 'batch'; items: Activity[] }
-  | { type: 'verify'; full: boolean; target?: { path: string; through: number | string } }
+  | { type: 'verify'; timeline?: boolean; full: boolean; target?: { path: string; through: number | string } }
   | { type: 'close' }
   | { type: 'tick' }
 
@@ -77,7 +78,7 @@ export function exclude(relative: string): boolean {
     /^(?:[a-z]:|[\\/])/i.test(relative) ||
     relative.split(/[\\/]/).some((p) => {
       const name = p.replace(/[ .]+$/, '').toLowerCase()
-      return !name || name === '.naimov' || /\.(?:pavua|naimov)-key$/.test(name)
+      return !name || privatePart(name) || keyFile(name)
     })
   )
 }

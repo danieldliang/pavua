@@ -1,3 +1,4 @@
+import { namespaces } from './compat'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import { hash } from './chain'
@@ -46,56 +47,63 @@ export async function discover(
     const p = normal(dir)
     if (!roots.get(canonical(p))?.owner) roots.set(canonical(p), { dir: p, source, home, label, owner })
   }
-  for (const source of sources) {
-    add(source, path.join(project, '.naimov', source), 'Project')
-    for (const base of extra) {
-      const direct = path.basename(base).toLowerCase()
-      if (direct === source) add(source, base, 'Selected')
-      if (!sources.includes(direct as Source))
-        add(source, path.join(base, 'naimov', key, source), 'Selected parent')
-    }
-    if (source === 'vscode') {
-      if (locations.last && path.basename(locations.last).toLowerCase() === 'vscode')
-        add(source, locations.last, 'Previous')
-      for (const p of [...locations.known, locations.selected])
-        if (p) add(source, path.join(p, 'naimov', key, source), 'External')
-      add(source, path.join(homes.local, 'naimov', key, source), 'On this device')
-    } else {
-      const cfg = path.join(homes.rust, 'naimov', 'checkpoints', source, key + '-storage.json')
-      try {
-        const s = JSON.parse(await fs.readFile(cfg, 'utf8'))
-        for (const volume of [s.last, s.preferred])
-          if (volume?.parent && volume.id)
-            add(source, path.join(volume.parent, 'naimov', key, source), 'External', volume.id)
-      } catch (e) {
-        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') {
-          const store = {
-            source,
-            project,
-            id: hash(cfg),
-            directory: cfg,
-            checkpoints: path.dirname(cfg),
-            label: 'Storage settings',
+  for (const source of sources)
+    for (const space of namespaces) {
+      add(source, path.join(project, '.' + space, source), 'Project')
+      for (const base of extra) {
+        const direct = path.basename(base).toLowerCase()
+        if (direct === source) add(source, base, 'Selected')
+        if (!sources.includes(direct as Source))
+          add(source, path.join(base, space, key, source), 'Selected parent')
+      }
+      if (source === 'vscode') {
+        if (locations.last && path.basename(locations.last).toLowerCase() === 'vscode')
+          add(source, locations.last, 'Previous')
+        for (const p of [...locations.known, locations.selected])
+          if (p) add(source, path.join(p, space, key, source), 'External')
+        add(source, path.join(homes.local, space, key, source), 'On this device')
+      } else {
+        const cfg = path.join(homes.rust, space, 'checkpoints', source, key + '-storage.json')
+        try {
+          const s = JSON.parse(await fs.readFile(cfg, 'utf8'))
+          for (const volume of [s.last, s.preferred])
+            if (volume?.parent && volume.id)
+              add(source, path.join(volume.parent, space, key, source), 'External', volume.id)
+        } catch (e) {
+          if ((e as NodeJS.ErrnoException).code !== 'ENOENT') {
+            const store = {
+              source,
+              project,
+              id: hash(cfg),
+              directory: cfg,
+              checkpoints: path.dirname(cfg),
+              label: 'Storage settings',
+            }
+            notices.push({ store, count: 0, anchored: 0, issue: 'Cannot read storage preferences' })
           }
-          notices.push({ store, count: 0, anchored: 0, issue: 'Cannot read storage preferences' })
         }
       }
     }
-  }
   const available: string[] = []
   const missing: Store[] = []
   for (const { dir, source, label, home, owner } of roots.values()) {
+    const space =
+      namespaces.find(
+        (n) =>
+          canonical(dir).endsWith('/.' + n + '/' + source) ||
+          canonical(dir).endsWith('/' + n + '/' + key + '/' + source)
+      ) ?? 'pavua'
     const make = (directory: string, detail: string): Store => ({
       source,
       project,
       directory,
-      checkpoints: path.join(home, 'naimov', 'checkpoints', source),
+      checkpoints: path.join(home, space, 'checkpoints', source),
       id: hash(canonical(directory)).slice(0, 24),
       label: detail,
     })
     try {
       if (label !== 'Project' && isInside(project, dir)) {
-        if (canonical(path.join(project, '.naimov', source)) !== canonical(dir))
+        if (canonical(path.join(project, '.' + space, source)) !== canonical(dir))
           throw Error('External store overlaps this workspace')
       }
       if (source === 'vscode') {
@@ -154,7 +162,7 @@ export async function discover(
           .at(-1)!
         const info = await fs.lstat(path.join(folder, recent))
         let pin = ''
-        const localStore = canonical(dir) === canonical(path.join(project, '.naimov', source))
+        const localStore = canonical(dir) === canonical(path.join(project, '.' + space, source))
         const identity =
           path.toNamespacedPath(project).toLowerCase() +
           (localStore ? '' : '\0' + path.toNamespacedPath(dir).toLowerCase())
@@ -184,7 +192,13 @@ export async function discover(
     } catch (e) {
       const absent = ['ENOENT', 'ENOTDIR', 'ENODEV'].includes((e as NodeJS.ErrnoException).code ?? '')
       if (absent && source === 'vscode') missing.push(make(dir, label))
-      if (absent && (label === 'Project' || label === 'Selected parent' || label === 'On this device'))
+      if (
+        absent &&
+        (space !== 'pavua' ||
+          label === 'Project' ||
+          label === 'Selected parent' ||
+          label === 'On this device')
+      )
         continue
       notices.push({
         store: make(dir, label),

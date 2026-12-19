@@ -121,8 +121,8 @@ export function openSecurity(
     return
   }
   const panel = v.window.createWebviewPanel(
-    'naimov.security',
-    'Pavua · Security · ' + folder.name,
+    'pavua.security',
+    'pavua · Security · ' + folder.name,
     v.ViewColumn.Active,
     { enableScripts: true, enableCommandUris: false, localResourceRoots: [] }
   )
@@ -179,9 +179,9 @@ export function openSecurity(
       await action(id)
     } catch (e) {
       if (!(e instanceof v.CancellationError)) {
-        error = 'Action could not finish. Check the Pavua notification for details.'
+        error = 'Action could not finish. Check the pavua notification for details.'
         void v.window.showErrorMessage(
-          'Pavua · ' + (e instanceof Error ? e.message : 'Security action failed.')
+          'pavua · ' + (e instanceof Error ? e.message : 'Security action failed.')
         )
       }
     } finally {
@@ -227,7 +227,7 @@ export function securityPage() {
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pavua · Security</title>
+<title>pavua · Security</title>
 <style nonce="${nonce}">
 body{
   --bg:var(--vscode-editor-background,#131922);
@@ -306,7 +306,7 @@ section,.summary{
 .summary:is([data-state="conflict"],[data-state="failed"]){--tone:var(--error)}
 .inside{
   padding:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;
-  background:linear-gradient(97deg,color-mix(in srgb,var(--tone) 8%,transparent),transparent 73%)
+  background:color-mix(in srgb,var(--tone) 7%,transparent)
 }
 .signal{color:var(--tone);font-weight:600;font-size:1.2em;letter-spacing:-.2px}
 .signal::before{content:'';background:currentColor;width:8px;height:8px;flex:none;border-radius:50%;margin:4px;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 13%,transparent)}
@@ -473,11 +473,11 @@ const clean=value=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f\u
 const count=n=>Number.isSafeInteger(n)&&n>=0?n.toLocaleString():'—'
 const states={
   off:['Witnessing is off','Enable it for this project to publish signed checkpoints to GitHub. Your files and note text stay local.'],
-  connected:['GitHub witnessing on','Pavua sends signed commitments to GitHub. Check the continuity result separately.'],
-  pending:['Checkpoints pending','Local recording can continue while Pavua sends the remaining checkpoints.'],
+  connected:['GitHub witnessing on','pavua sends signed commitments to GitHub. Check the continuity result separately.'],
+  pending:['Checkpoints pending','Local recording can continue while pavua sends the remaining checkpoints.'],
   offline:['Witness needs attention','Queued checkpoints stay encrypted locally. They will be marked delayed when GitHub reconnects.'],
   conflict:['Conflicting histories','Review both histories before choosing how to continue.'],
-  failed:['Check the witness','Pavua could not confirm the latest checkpoint. Review the connection and history.']
+  failed:['Check the witness','pavua could not confirm the latest checkpoint. Review the connection and history.']
 }
 const progress={copyReceipt:'Copying export receipt…',enable:'Enabling witnessing…',disable:'Disabling witnessing…',sync:'Syncing checkpoints…',reconcile:'Reviewing conflicting histories…',check:'Checking history…',settings:'Opening settings…'}
 const labels={anchored:'Milestone',commit:'Commit',pending:'Queued',delayed:'Delayed',conflict:'Conflict'}

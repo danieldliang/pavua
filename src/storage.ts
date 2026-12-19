@@ -21,7 +21,7 @@ export const canonical = (input: string) =>
 export const projectId = (project: string) => hash(canonical(fs.realpathSync.native(project)))
 export const storeId = (directory: string) => hash(path.resolve(directory).toLowerCase())
 export const externalPath = (parent: string, id: string) =>
-  path.join(parent, 'naimov', id.slice(0, 24), 'vscode')
+  path.join(parent, 'pavua', id.slice(0, 24), 'vscode')
 export function isInside(parent: string, child: string) {
   const rel = path.relative(parent, child)
   return rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel)
@@ -60,7 +60,7 @@ export function optionsFor(
     project,
     checkpoints,
     requireAnchors: true,
-    directory: base ? externalPath(base, id) : path.join(project, '.naimov', 'vscode'),
+    directory: base ? externalPath(base, id) : path.join(project, '.pavua', 'vscode'),
     storage: {
       kind: fallback ? 'fallback' : base ? 'external' : 'project',
       base,
@@ -81,7 +81,7 @@ export function optionsFor(
 export function centralBase(checkpoints: string) {
   const parent = path.dirname(checkpoints)
   return path.basename(parent).toLowerCase() === 'checkpoints' &&
-    path.basename(path.dirname(parent)).toLowerCase() === 'naimov'
+    path.basename(path.dirname(parent)).toLowerCase() === 'pavua'
     ? path.dirname(path.dirname(parent))
     : parent
 }
@@ -92,9 +92,9 @@ export function centralOptions(project: string, checkpoints: string, config: Loc
 }
 
 // Config.last is a *store*, while selected/known are *parents*. Never treat
-// .../naimov/<key>/vscode as the parent of another store.
+// .../pavua/<key>/vscode as the parent of another store.
 export function baseForStore(project: string, directory: string) {
-  if (canonical(directory) === canonical(path.join(project, '.naimov', 'vscode'))) return
+  if (canonical(directory) === canonical(path.join(project, '.pavua', 'vscode'))) return
   const base = path.resolve(directory, '../../..')
   if (
     !path.isAbsolute(directory) ||
@@ -174,10 +174,10 @@ export function checkStore(options: OpenOptions, mode: 'read' | 'start') {
     throw Error('The selected history folder was replaced. Reconnect the original drive.')
   const expected = external
     ? externalPath(validateBase(root, external), id)
-    : path.join(root, '.naimov', 'vscode')
+    : path.join(root, '.pavua', 'vscode')
   if (canonical(expected) !== canonical(options.directory)) throw Error('Unexpected history directory.')
   const components = external
-    ? [path.join(external, 'naimov'), path.dirname(expected), expected]
+    ? [path.join(external, 'pavua'), path.dirname(expected), expected]
     : [path.dirname(expected), expected]
   for (const folder of components) {
     if (mode === 'start') ensureFolder(folder)

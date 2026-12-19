@@ -79,7 +79,7 @@ function mock(queue: Step[], token: string | undefined = auth, isPrivate = true)
       else if (request.method === 'PUT' && url.startsWith(destination + '/contents/')) {
         const body = JSON.parse(String(request.body))
         assert.deepEqual(Object.keys(body).sort(), ['content', 'message'])
-        assert.equal(body.message, 'Pavua checkpoint')
+        assert.equal(body.message, 'pavua checkpoint')
       } else assert.equal(request.body, undefined)
     }
   }
@@ -453,7 +453,7 @@ test('continuous checkpoints create a single file without a replacement SHA, the
     const writes = visits.filter((call) => call.request.method !== 'GET')
     assert.equal(writes.length, 1)
     const written = JSON.parse(String(writes[0].request.body))
-    assert.deepEqual(written, { message: 'Pavua checkpoint', content: Buffer.from(doc).toString('base64') })
+    assert.deepEqual(written, { message: 'pavua checkpoint', content: Buffer.from(doc).toString('base64') })
     assert.ok(!Object.hasOwn(written, 'sha'))
   }
 })

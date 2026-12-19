@@ -40,7 +40,7 @@ function gateFile() {
   const base = process.env.LOCALAPPDATA
   if (!base || !path.isAbsolute(base) || /^[/\\]{2}/.test(base)) throw Error(busy)
   // Do not follow a directory link to another user's files or into a project.
-  const folder = path.join(base, 'Pavua', 'network')
+  const folder = path.join(base, 'pavua', 'network')
   for (const p of [base, path.dirname(folder), folder]) {
     if (p !== base) {
       try {
@@ -123,7 +123,7 @@ async function submit(body: ArrayBuffer): Promise<string> {
         headers: {
           'Content-Type': 'application/timestamp-query',
           Accept: 'application/timestamp-reply',
-          'User-Agent': 'Pavua',
+          'User-Agent': 'pavua',
         },
         cache: 'no-store',
         credentials: 'omit',

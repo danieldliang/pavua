@@ -20,28 +20,28 @@ export function seedExample(
   if (
     !hasSecret() ||
     !path.isAbsolute(root) ||
-    !/^Pavua-070-[a-f0-9]{16}$/.test(path.basename(root)) ||
+    !/^pavua-070-[a-f0-9]{16}$/.test(path.basename(root)) ||
     canonical(project) !== canonical(path.join(root, 'Playground')) ||
     canonical(home) !== canonical(path.join(root, 'local')) ||
     !isInside(path.join(root, 'profile'), profile)
   )
     return false
-  for (const dir of [root, project, home, path.join(project, '.naimov')]) folderIdentity(dir)
+  for (const dir of [root, project, home, path.join(project, '.pavua')]) folderIdentity(dir)
   const options = centralOptions(
     project,
-    path.join(home, 'naimov', 'checkpoints', 'vscode'),
+    path.join(home, 'pavua', 'checkpoints', 'vscode'),
     initialLocations()
   )
   if (fs.lstatSync(options.directory, { throwIfNoEntry: false })) return false
   const name = 'hello.txt'
   const file = path.join(project, name)
-  const flag = path.join(project, '.naimov', 'playground-v1')
+  const flag = path.join(project, '.pavua', 'playground-v1')
   const expected = 'Hello, Playground!\r\n\r\nThe sky is gold.\r\nClouds at sunset.\r\nTry a new ending!'
   plain(flag)
   plain(file)
   if (
-    fs.statSync(flag).size !== 20 ||
-    fs.readFileSync(flag, 'utf8') !== 'naimov-playground-v1' ||
+    fs.statSync(flag).size !== Buffer.byteLength('pavua-playground-v1') ||
+    fs.readFileSync(flag, 'utf8') !== 'pavua-playground-v1' ||
     fs.statSync(file).size !== expected.length ||
     fs.readFileSync(file, 'utf8') !== expected
   )

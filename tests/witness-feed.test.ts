@@ -20,7 +20,7 @@ function fixture(t: TestContext) {
   fs.mkdirSync(home)
   const options = optionsFor(
     project,
-    path.join(home, 'naimov', 'checkpoints', 'vscode'),
+    path.join(home, 'pavua', 'checkpoints', 'vscode'),
     initialLocations(),
     home
   )

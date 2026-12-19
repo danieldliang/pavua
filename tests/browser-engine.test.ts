@@ -37,7 +37,7 @@ function fixture(t: TestContext) {
     assert.ok(path.basename(dir).startsWith('browser-engine-'))
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 6, retryDelay: 120 })
   })
-  const opts = optionsFor(project, path.join(home, 'naimov', 'checkpoints', 'vscode'), initialLocations())
+  const opts = optionsFor(project, path.join(home, 'pavua', 'checkpoints', 'vscode'), initialLocations())
   function journal(items: Activity[]) {
     const writer = new Journal(opts, new Date(items[0].time - 1))
     try {
@@ -182,8 +182,8 @@ test('current comparison exposes the real size of oversized files without a fabr
 
 // Preserve the earlier standalone disk journal layout for compatibility.
 function watchLifecycle({ project, home }: ReturnType<typeof fixture>) {
-  const directory = path.join(project, '.naimov', 'watch')
-  const checkpoints = path.join(home, 'naimov', 'checkpoints', 'watch')
+  const directory = path.join(project, '.pavua', 'watch')
+  const checkpoints = path.join(home, 'pavua', 'checkpoints', 'watch')
   const digest = hash(start)
   const shard = path.join(directory, 'blobs', digest.slice(0, 2))
   fs.mkdirSync(shard, { recursive: true })

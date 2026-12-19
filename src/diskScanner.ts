@@ -1,3 +1,4 @@
+import { previous } from './compat'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -113,7 +114,11 @@ export class DiskScanner {
         const name = parent ? parent + '/' + entry.name : entry.name
         if (!allowedName(name) || entry.isSymbolicLink()) continue
         if (entry.isDirectory()) {
-          if (!/(^|\/)naimov\/[a-f0-9]{24}$/i.test(name)) dirs.push(name)
+          if (!(
+            /^[a-f0-9]{24}$/i.test(entry.name) &&
+            ['pavua', previous].includes(parent.split('/').at(-1)!.toLowerCase())
+          ))
+            dirs.push(name)
           continue
         }
         if (!entry.isFile()) continue

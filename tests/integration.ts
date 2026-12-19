@@ -36,7 +36,7 @@ interface TestApi {
 }
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export async function run() {
-  const testDir = process.env.NAIMOV_TEST_ROOT!
+  const testDir = process.env.PAVUA_TEST_ROOT!
   const folder = v.workspace.workspaceFolders?.[0]
   assert.ok(testDir && fs.existsSync(path.join(testDir, '.synthetic')))
   assert.equal(
@@ -45,7 +45,7 @@ export async function run() {
   )
   assert.ok(folder && folder.uri.fsPath.toLowerCase() === path.join(testDir, 'sandbox').toLowerCase())
   assert.equal(v.workspace.isTrusted, true)
-  const ext = v.extensions.getExtension<TestApi>('naimov.naimov-vscode')
+  const ext = v.extensions.getExtension<TestApi>('pavua.pavua-vscode')
   assert.ok(ext)
   const api = await ext.activate()
   if (process.env.PAVUA_PORTABLE_FIXTURE) {
@@ -88,7 +88,7 @@ export async function run() {
   const context = (api as unknown as { context: v.ExtensionContext }).context
   await unlockProfile(context)
   assert.ok(hasSecret())
-  const keyFile = v.Uri.file(path.join(testDir, 'offline.naimov-key'))
+  const keyFile = v.Uri.file(path.join(testDir, 'offline.pavua-key'))
   await saveRecovery(context, keyFile)
   const newFile = v.Uri.file(path.join(testDir, 'backup.pavua-key'))
   await saveRecovery(context, newFile)
@@ -112,7 +112,7 @@ export async function run() {
   )
   assert.equal(typeof zstdCompressSync, 'function')
   assert.equal(hash('abc'), '6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85')
-  assert.equal(fs.existsSync(path.join(folder.uri.fsPath, '.naimov')), false)
+  assert.equal(fs.existsSync(path.join(folder.uri.fsPath, '.pavua')), false)
   const outside = await v.workspace.openTextDocument(v.Uri.file(path.join(testDir, 'outside.txt')))
   const uri = v.Uri.joinPath(folder.uri, 'test Ω.txt')
   const document = await v.workspace.openTextDocument(uri)
@@ -132,7 +132,7 @@ export async function run() {
       builder.insert(new v.Position(0, 0), 'λ')
       builder.replace(new v.Range(0, 2, 0, 3), 'xyz')
     })
-    await v.commands.executeCommand('naimov.intent.duplicate_lines_down')
+    await v.commands.executeCommand('pavua.intent.duplicate_lines_down')
     await sleep(1300)
     await document.save()
     const pre = await s.verify(true)
@@ -174,7 +174,7 @@ export async function run() {
       'Missing in-process filesystem baseline'
     )
     assert.ok(combined.every((e) => e.hash_algorithm === 'sha256'))
-    assert.ok(!fs.existsSync(path.join(folder.uri.fsPath, '.naimov')))
+    assert.ok(!fs.existsSync(path.join(folder.uri.fsPath, '.pavua')))
     const events = combined.filter((e) => !e.channel)
     assert.ok(events.some((e) => e.kind === 'edit' && e.intent === 'gap_reconcile'))
     assert.ok(events.some((e) => e.kind === 'edit' && e.intent === 'typed' && e.intent_source === 'command'))
@@ -276,7 +276,7 @@ async function browserSmoke(api: TestApi, folder: v.WorkspaceFolder, root: strin
   }
   assert.equal(api.sessions.size, 0)
   const before = snapshot()
-  await v.commands.executeCommand('naimov.browser', folder.uri)
+  await v.commands.executeCommand('pavua.browser', folder.uri)
   const tab = await api.browser.open(folder.uri)
   try {
     const deadline = Date.now() + 30_000
@@ -342,7 +342,7 @@ async function storageAndEditing(api: TestApi, folder: v.WorkspaceFolder, root: 
   fs.writeFileSync(uri.fsPath, '// Shipping inventory\r\n')
   const doc = await v.workspace.openTextDocument(uri)
   const editor = await v.window.showTextDocument(doc, { preview: false })
-  const seconds = Number(process.env.NAIMOV_SOAK_SECONDS ?? 0)
+  const seconds = Number(process.env.PAVUA_SOAK_SECONDS ?? 0)
   const started = Date.now()
   let count = 0,
     changes = 0
@@ -369,7 +369,7 @@ async function storageAndEditing(api: TestApi, folder: v.WorkspaceFolder, root: 
         if (seconds) await sleep(70 + ((changes++ * 11) % 90))
       }
       pasted = "{ product: 'Ω " + count + "', stock: " + (20 + count) + ' };\r\n'
-      await v.commands.executeCommand('naimov.intent.pasted')
+      await v.commands.executeCommand('pavua.intent.pasted')
       assert.ok(doc.getText().endsWith(declaration + pasted))
       if (count % 3 === 0) {
         await v.commands.executeCommand('undo')
@@ -571,7 +571,7 @@ async function oneButton(api: TestApi, folder: v.WorkspaceFolder, root: string) 
   fs.writeFileSync(uri.fsPath, '// live editor')
   const document = await v.workspace.openTextDocument(uri)
   await v.window.showTextDocument(document, { preview: false })
-  await v.commands.executeCommand('naimov.start', folder.uri)
+  await v.commands.executeCommand('pavua.start', folder.uri)
   const session = api.sessions.get(id)
   assert.ok(session && session.options.capture === 'both', 'One action must enable both inputs')
   const tab = await api.browser.open(uri)
@@ -654,8 +654,8 @@ async function oneButton(api: TestApi, folder: v.WorkspaceFolder, root: string) 
     assert.equal(prepared.noteCount, 1)
     assert.equal(prepared.shareTag, shareTag(prepared.bytes))
     assert.match(prepared.shareTag, /^pavua-v1-[a-f0-9]{64}$/)
-    assert.ok((await v.commands.getCommands()).includes('naimov.witnessShare'))
-    assert.ok((await v.commands.getCommands()).includes('naimov.setupGitHub'))
+    assert.ok((await v.commands.getCommands()).includes('pavua.witnessShare'))
+    assert.ok((await v.commands.getCommands()).includes('pavua.setupGitHub'))
     assert.ok(!Buffer.from(prepared.bytes).includes('NOT-IN-SHARE'))
     assert.ok(!Buffer.from(prepared.bytes).includes(selectedNote.recordHash))
     const pins = { key: fingerprint(), receipt: prepared.receipt }
@@ -664,7 +664,7 @@ async function oneButton(api: TestApi, folder: v.WorkspaceFolder, root: string) 
     assert.equal(prepared.journalId, earlier.journalId)
     const commands = await v.commands.getCommands()
     for (const name of ['enableWitness', 'disableWitness', 'witnessDashboard'])
-      assert.ok(commands.includes('naimov.' + name))
+      assert.ok(commands.includes('pavua.' + name))
     const rowReceipt = JSON.parse(Buffer.from(prepared.bytes).toString('utf8')).rows.at(-1).receipt
     const marked = await tab.client.call('timeline', { pins: [rowReceipt, '0'.repeat(64)] })
     assert.equal(marked.pinPositions.length, 1)
@@ -731,12 +731,12 @@ async function oneButton(api: TestApi, folder: v.WorkspaceFolder, root: string) 
       return false
     }
   })
-  await v.commands.executeCommand('naimov.stopFolder', folder.uri)
+  await v.commands.executeCommand('pavua.stopFolder', folder.uri)
   await api.autoStart(folder)
   assert.equal(api.sessions.size, 0, 'Explicit stop must forget auto-start')
   const verify = inspect(again.options, true)
   assert.equal(verify.anchored, verify.seq)
-  await v.commands.executeCommand('naimov.storage')
+  await v.commands.executeCommand('pavua.storage')
   const report = {
     signedPrefix: true,
     signedNotes: true,

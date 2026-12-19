@@ -118,7 +118,7 @@ async function main() {
   const opts = {
     directory: path.resolve(directory),
     requireAnchors: true,
-    checkpoints: path.join(process.env.LOCALAPPDATA!, 'naimov', 'checkpoints', 'vscode'),
+    checkpoints: path.join(process.env.LOCALAPPDATA!, 'pavua', 'checkpoints', 'vscode'),
   }
   if (command === 'verify') {
     if (args.length > 1 || (args.length === 1 && args[0] !== '--full'))

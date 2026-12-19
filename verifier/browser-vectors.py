@@ -61,7 +61,7 @@ with sync_playwright() as playwright:
     for file,case in cases:
         assert case['status'] in ('verified','partial','unverified','conflict','invalid')
         expected_report = cli(file, case)
-        page.goto((dist/'Pavua-Verify.html').as_uri())
+        page.goto((dist/'pavua-verify.html').as_uri())
         page.locator('#share').set_input_files(file)
         if case['status']=='invalid':
             page.locator('#status[data-kind=error]').wait_for()

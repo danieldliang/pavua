@@ -39,11 +39,11 @@ function ignoreData(root: string) {
   const file = path.join(root, '.gitignore')
   plain(file, true)
   const raw = fs.existsSync(file) ? fs.readFileSync(file) : Buffer.alloc(0)
-  if (raw.includes(0)) throw new Error('Please add .naimov/ manually to a UTF-8 .gitignore')
+  if (raw.includes(0)) throw new Error('Please add .pavua/ manually to a UTF-8 .gitignore')
   const text = raw.toString('utf8')
-  if (!text.split(/\r?\n/).some((l) => l.trim() === '.naimov/')) {
+  if (!text.split(/\r?\n/).some((l) => l.trim() === '.pavua/')) {
     const eol = text.includes('\r\n') ? '\r\n' : '\n'
-    append(file, (text && !text.endsWith('\n') ? eol : '') + '.naimov/' + eol)
+    append(file, (text && !text.endsWith('\n') ? eol : '') + '.pavua/' + eol)
   }
 }
 

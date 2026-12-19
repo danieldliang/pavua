@@ -53,12 +53,12 @@ function interrupted(t: TestContext) {
   fs.writeFileSync(path.join(project, filename), saved)
   const opts = centralOptions(
     project,
-    path.join(local, 'naimov', 'checkpoints', 'vscode'),
+    path.join(local, 'pavua', 'checkpoints', 'vscode'),
     initialLocations()
   )
   const run = {
     cwd: root,
-    env: { ...process.env, LOCALAPPDATA: local, NAIMOV_LOCAL: local },
+    env: { ...process.env, LOCALAPPDATA: local, PAVUA_LOCAL: local },
     encoding: 'utf8' as const,
     windowsHide: true,
     timeout: 20000,

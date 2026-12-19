@@ -6,7 +6,7 @@ export interface Store {
   directory: string // resolved actual journal (including recovery epoch if active)
   origin?: string // original path bound to a migrated journal
   project: string // actual canonical absolute workspace folder
-  checkpoints: string // <LOCALAPPDATA>/naimov/checkpoints/<source>
+  checkpoints: string // <LOCALAPPDATA>/pavua/checkpoints/<source>
   label: string
 }
 export interface HistoryEvent {

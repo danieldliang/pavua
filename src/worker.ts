@@ -52,7 +52,10 @@ parentPort!.on('message', ({ id, request }: { id: number; request: Message }) =>
           break
         case 'verify':
           checkStore(journal.options, 'read')
-          answer.result = inspect(journal.options, request.full, request.target)
+          if (request.timeline) {
+            const { timeline } = require('./savedTimeline') as typeof import('./savedTimeline')
+            answer.result = timeline(journal.options)
+          } else answer.result = inspect(journal.options, request.full, request.target)
           break
         case 'close':
           journal.close()

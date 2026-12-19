@@ -1,6 +1,6 @@
-# Pavua 1.3.0 · portable evidence and offline verification
+# pavua 2.0.0 · portable evidence and offline verification
 
-An independent reader can verify one plaintext `.pavua-share` without the author's software, private keys, project, GitHub access or a network connection. The wire format remains `pavua-portable-v1`. See the [verifier guide](https://github.com/danieldliang/pavua/blob/v1.3.0/verifier/README.md) for download, build and audit instructions. This document defines the evidence, byte encodings and acceptance rules for an implementation.
+An independent reader can verify one plaintext `.pavua-share` without the author's software, private keys, project, GitHub access or a network connection. The wire format remains `pavua-portable-v1`. See the [verifier guide](https://github.com/danieldliang/pavua/blob/v2.0.0/verifier/README.md) for download, build and audit instructions. This document defines the evidence, byte encodings and acceptance rules for an implementation.
 
 ## What the result covers
 
@@ -10,7 +10,7 @@ The claim ends at the selected record. A history through 8,000 can verify even i
 
 **Obtain the verifier and trust material independently.** Use a trusted installation, reviewed source or an authenticated distribution checksum. Treat all share content as untrusted data. Never execute snapshots, resolve a path from the share on disk, follow an included URL or trust a certificate solely because the file includes it. Preserve the input bytes through verification. A different valid share from a different signer can pass for its own contents.
 
-The [hosted viewer](https://danieldliang.github.io/pavua/) runs verification in the browser. Loading it trusts the code served on that visit and discloses the visitor's IP address to [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). The verifier does not upload evidence or comparison files. To fix the exact code under review, authenticate the [v1.3.0 HTML artifact](https://github.com/danieldliang/pavua/releases/download/v1.3.0/Pavua-Verify-1.3.0.html) or build it from an audited revision, then open the file offline. The viewer's displayed source commit identifies the intended revision. It does not authenticate the running code.
+The [hosted viewer](https://danieldliang.github.io/pavua/) runs verification in the browser. Loading it trusts the code served on that visit and discloses the visitor's IP address to [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). The verifier does not upload evidence or comparison files. To fix the exact code under review, authenticate the [v2.0.0 HTML artifact](https://github.com/danieldliang/pavua/releases/download/v2.0.0/pavua-verify-2.0.0.html) or build it from an audited revision, then open the file offline. The viewer's displayed source commit identifies the intended revision. It does not authenticate the running code.
 
 ## Verification sequence
 
@@ -34,8 +34,11 @@ The [hosted viewer](https://danieldliang.github.io/pavua/) runs verification in 
 | Top-level `format` | Interpretation |
 | --- | --- |
 | `pavua-portable-v1` | Envelope with a signed publication and embedded evidence |
-| `naimov-proof-v1` | Bare signed publication without shared notes |
-| `naimov-proof-v2` | Bare signed publication with shared notes |
+| `pavua-proof-v1` | Bare signed publication without shared notes |
+| `pavua-proof-v2` | Bare signed publication with shared notes |
+
+The original protocol's domain bytes are frozen across versions. Let D be the ASCII string decoded from hex 6e61696d6f76. D1 and D2 append "-proof-v1" and "-proof-v2" respectively. The corresponding legacy envelope labels D1 and D2 remain valid aliases for the two bare formats above. Never substitute the new display labels in cryptographic inputs. Paths must exclude both the current private directory and key suffix and their legacy equivalents using D.
+
 
 The envelope contains exactly the following fields.
 
@@ -70,20 +73,20 @@ The recorder maps content observations to `edit`, `playground_example` to `examp
 Use the v1 row domain in **both** versions. Substitutions in arrays below are the corresponding JSON values, including literal nulls. The receipt uses the signature bytes.
 
 ```text
-rowBody = J(["naimov-proof-v1","row",P.journalId,
+rowBody = J([D1,"row",P.journalId,
              seq,prev,category,source,token,fromToken,commitment])
 signature = Sign(author,rowBody)
-receipt   = H("naimov-proof-v1/receipt\0" || rowBody || raw(signature))
+receipt   = H(D1 || "/receipt\0" || rowBody || raw(signature))
 ```
 
-The writer uses stable pseudonyms within a journal. For a nonempty path it computes lowercase hex HMAC-SHA-256 over `J(["naimov-proof-v1","path",P.journalId,path.toLowerCase()])`. The private naming key is 32 bytes from HKDF-SHA-256 with the profile root as input, salt `naimov/profile/v1/` and info `names/hmac-sha256`. Absent names yield null. A verifier treats tokens as signed opaque identifiers and enforces their consistency on disclosure. It never requests this key.
+The writer uses stable pseudonyms within a journal. For a nonempty path it computes lowercase hex HMAC-SHA-256 over `J([D1,"path",P.journalId,path.toLowerCase()])`. The private naming key is 32 bytes from HKDF-SHA-256 with the profile root as input, salt `D || "/profile/v1/"` and info `names/hmac-sha256`. Absent names yield null. A verifier treats tokens as signed opaque identifiers and enforces their consistency on disclosure. It never requests this key.
 
 ### Disclosures
 
 Only an `edit` can contain a `disclosure`. Its fields are `path, t, kind, source, after, intent, from, salt, snapshot`. The source equals the containing row's source. The salt is a fresh random 32-byte value encoded as `hex32`. The writer commits to the same projected fields even when no disclosure is sent. Only a disclosed row reveals its salt and lets the reader recompute the commitment.
 
 ```text
-commitment = H(J(["naimov-proof-v1","projection",salt,path,t,
+commitment = H(J([D1,"projection",salt,path,t,
                   kind,source,after,intent,from]))
 ```
 
@@ -108,8 +111,8 @@ A safe path is a nonempty relative string of at most 4,096 UTF-16 units. Split o
 
 ```text
 /[ .]$/
-/\.(?:pavua|naimov)-key$/i
-/^\.(?:naimov|git|jj|svn|hg)$/i
+/\.pavua-key$/i
+/^\.(?:pavua|git|jj|svn|hg)$/i
 /^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9¹²³]) *(?:\.|$)/i
 /^(?:conin\$|conout\$|clock\$)(?:\.|$)/i
 ```
@@ -131,10 +134,10 @@ Titles contain 1–120 UTF-16 units, equal their ECMAScript `trim()` result and 
 
 ```text
 items = [[seq,title,note], ...]                  in notes order
-body  = J(["naimov-proof-v2","export-notes",P.journalId,
+body  = J([D2,"export-notes",P.journalId,
            P.first,P.through,last,items])
 P.notesSignature = Sign(author,body)
-P.receipt = H("naimov-proof-v2/receipt\0" || body || raw(P.notesSignature))
+P.receipt = H(D2 || "/receipt\0" || body || raw(P.notesSignature))
 ```
 
 The row chain remains unchanged when comments are added. The v2 publication receipt authenticates the commentary at export. It cannot date note creation. The same receipt can cover different disclosure choices, which the portable manifest distinguishes.
@@ -245,7 +248,7 @@ Offline verification cannot discover later revocations. At rotation, independent
 
 ## RFC 3161 validation
 
-Pavua accepts these two specific profiles. Both use SHA-256 `2.16.840.1.101.3.4.2.1` for the message imprint and P-384 clock keys. The CMS digest is provider-specific.
+pavua accepts these two specific profiles. Both use SHA-256 `2.16.840.1.101.3.4.2.1` for the message imprint and P-384 clock keys. The CMS digest is provider-specific.
 
 | Profile | TSTInfo policy | CMS digest | CMS signature |
 | --- | --- | --- | --- |

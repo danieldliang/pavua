@@ -152,7 +152,7 @@ function pathFor(name: string) {
 }
 function checkTag(tag: string) {
   if (typeof tag !== 'string' || !/^pavua-v1-[a-f0-9]{64}$/.test(tag))
-    throw Error('Invalid Pavua checkpoint tag.')
+    throw Error('Invalid pavua checkpoint tag.')
 }
 function published(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return false
@@ -337,12 +337,12 @@ export class GitHubApi {
         : 'tag' in write
           ? { tag_name: write.tag, prerelease: true, make_latest: 'false', generate_release_notes: false }
           : 'content' in write
-            ? { message: 'Pavua checkpoint', content: write.content }
+            ? { message: 'pavua checkpoint', content: write.content }
             : { name: witnessName, private: write.createPrivate, auto_init: true }
     const headers: Record<string, string> = {
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2026-03-10',
-      'User-Agent': 'Pavua-VSCode',
+      'User-Agent': 'pavua-VSCode',
       'Cache-Control': 'no-cache',
     }
     if (this.#token) headers.Authorization = 'Bearer ' + this.#token

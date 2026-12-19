@@ -246,7 +246,7 @@ function page(
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Pavua · Storage</title>
+    <title>pavua · Storage</title>
     <style nonce="${nonce}">${styles}</style>
   </head><body>
   <main>
@@ -295,7 +295,7 @@ function page(
           </section>
           <section>
             <h3>Browser index</h3>
-            <p>Clearing the index keeps history, notes, bookmarks and restore snapshots. Pavua rebuilds it as needed.</p>
+            <p>Clearing the index keeps history, notes, bookmarks and restore snapshots. pavua rebuilds it as needed.</p>
             ${button('clean', 'Clear derived index…', 'index', true)}
           </section>
         </div>
@@ -315,8 +315,8 @@ export async function openVault(context: v.ExtensionContext, folder: v.Workspace
     return
   }
   const local = process.env.LOCALAPPDATA!
-  const checkpoints = path.join(local, 'naimov', 'checkpoints', 'vscode')
-  const home = { local, rust: process.env.NAIMOV_LOCAL || local }
+  const checkpoints = path.join(local, 'pavua', 'checkpoints', 'vscode')
+  const home = { local, rust: process.env.PAVUA_LOCAL || local }
   const settings = () => context.globalState.get<Locations>('storage.' + id, initialLocations())
   const extra = () => context.globalState.get<string[]>('history.locations.' + id, [])
   const preferred = () => externalPath(settings().selected ?? local, id)
@@ -336,8 +336,8 @@ export async function openVault(context: v.ExtensionContext, folder: v.Workspace
   }
   assert()
   const panel = v.window.createWebviewPanel(
-    'naimov.storage',
-    'Pavua · Storage · ' + folder.name,
+    'pavua.storage',
+    'pavua · Storage · ' + folder.name,
     v.ViewColumn.Active,
     { enableScripts: true, enableCommandUris: false, localResourceRoots: [] }
   )
@@ -461,7 +461,7 @@ export async function openVault(context: v.ExtensionContext, folder: v.Workspace
       'Save recovery key'
     )
     if (answer === 'Save recovery key') {
-      await v.commands.executeCommand('naimov.saveRecoveryKey')
+      await v.commands.executeCommand('pavua.saveRecoveryKey')
       return ''
     }
     if (answer !== 'Encrypt in place') return ''
@@ -484,12 +484,12 @@ export async function openVault(context: v.ExtensionContext, folder: v.Workspace
     try {
       assert(!['refresh', 'verify', 'keys'].includes(action))
       if (action === 'keys') {
-        await v.commands.executeCommand('naimov.security')
+        await v.commands.executeCommand('pavua.security')
         return
       }
       if (action === 'protect') status = await protect()
       render(action === 'verify' ? 'Verifying all records and stored content…' : 'Inspecting history…')
-      if (action === 'configure') await v.commands.executeCommand('naimov.chooseLocation', folder.uri)
+      if (action === 'configure') await v.commands.executeCommand('pavua.chooseLocation', folder.uri)
       if (action === 'migrate') status = await migrate()
       if (action === 'clean') {
         if (

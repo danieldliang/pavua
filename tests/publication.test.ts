@@ -59,7 +59,7 @@ function fixture(t: TestContext, legacy = false) {
   const home = path.join(temp, 'Device')
   fs.mkdirSync(project)
   fs.mkdirSync(home)
-  const checkpoints = path.join(home, 'naimov', 'checkpoints', 'vscode')
+  const checkpoints = path.join(home, 'pavua', 'checkpoints', 'vscode')
   const opts = centralOptions(project, checkpoints, initialLocations())
   const store: Store = {
     project,
@@ -277,7 +277,7 @@ test('invalid paths and non-file metadata are never disclosed even if requested'
     'C:/x',
     'x:.txt',
     'a\\b',
-    'x/.naimov/data',
+    'x/.pavua/data',
     'CON.txt',
     'a. ',
     'untitled:Untitled-1',
@@ -384,7 +384,7 @@ test('export-time notes preserve capture receipts and leave ordinary v1 shares u
   const through = entries.find((e) => e.kind === 'edit')!.seq
   const cutoff = { paths: [visible], through }
   const plain = exportPublication(store, cutoff)
-  assert.equal(plain.format, 'naimov-proof-v1')
+  assert.equal(plain.format, 'pavua-proof-v1')
   assert.ok(!Object.hasOwn(plain, 'notes') && !Object.hasOwn(plain, 'notesSignature'))
   assert.deepEqual(verifyPublication(plain).notes, [])
   assert.deepEqual(exportPublication(store, { ...cutoff, notes: [] }), plain)
@@ -395,7 +395,7 @@ test('export-time notes preserve capture receipts and leave ordinary v1 shares u
     { seq: through, title: 'Review', note: '<b>This stays literal</b>' },
   ]
   const annotated = exportPublication(store, { ...cutoff, notes })
-  assert.equal(annotated.format, 'naimov-proof-v2')
+  assert.equal(annotated.format, 'pavua-proof-v2')
   assert.deepEqual(annotated.rows, plain.rows)
   assert.notEqual(annotated.receipt, plain.receipt)
   assert.deepEqual(exportPublication(store, cutoff), plain)
@@ -461,10 +461,10 @@ test('an annotated receipt binds the ordered text, exact anchors and signed cuto
   })
   tamper((p) => Object.assign(p.notes![0], { file: hidden }))
   tamper((p) => {
-    p.format = 'naimov-proof-v1'
+    p.format = 'pavua-proof-v1'
   })
   const stripped = structuredClone(proof)
-  stripped.format = 'naimov-proof-v1'
+  stripped.format = 'pavua-proof-v1'
   delete stripped.notes
   delete stripped.notesSignature
   assert.throws(() => verifyPublication(stripped), /receipt/)

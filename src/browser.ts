@@ -1,3 +1,4 @@
+import { privatePart, previous } from './compat'
 import * as v from 'vscode'
 import * as path from 'node:path'
 import * as fs from 'node:fs/promises'
@@ -66,7 +67,7 @@ class Sidebar implements v.TreeDataProvider<v.TreeItem> {
         warning: 'editorWarning.foreground',
       }
       row.iconPath = new v.ThemeIcon(icon, tint[icon] ? new v.ThemeColor(tint[icon]) : undefined)
-      row.command = { command: 'naimov.' + command, title: label, arguments: args }
+      row.command = { command: 'pavua.' + command, title: label, arguments: args }
       row.description = desc
       row.tooltip = help || label
       rows.push(row)
@@ -106,27 +107,8 @@ class Sidebar implements v.TreeDataProvider<v.TreeItem> {
       }
     }
     add('History', 'history', 'browser', [], undefined, 'Replay changes, compare revisions and add notes')
-    add('Analytics', 'graph', 'analytics')
-    add(
-      'Verify shared history',
-      'verified',
-      'verifyShare',
-      [],
-      undefined,
-      'Open and verify a signed history file'
-    )
-    add(
-      'Witness on GitHub',
-      'github',
-      'witnessShare',
-      [],
-      undefined,
-      'Publish a digest of a signed share after confirmation'
-    )
-    add('Security', 'shield', 'witnessDashboard')
-    add('Storage', 'database', 'storage')
+    add('Verify share', 'verified', 'verifyShare')
     add('Settings', 'settings-gear', 'settings')
-    add('More actions', 'ellipsis', 'manage')
     return rows
   }
 }
@@ -146,20 +128,20 @@ export class HistoryBrowser {
         v.workspace.isTrusted &&
         !v.env.remoteName &&
         v.workspace.workspaceFolders?.length === 1 &&
-        v.workspace.getConfiguration('naimov').get<boolean>('openHistoryOnStartup', false)
+        v.workspace.getConfiguration('pavua').get<boolean>('openHistoryOnStartup', false)
       ) {
-        void this.open().catch((err) => v.window.showErrorMessage('Pavua · ' + error(err)))
+        void this.open().catch((err) => v.window.showErrorMessage('pavua · ' + error(err)))
       }
     }
     if (v.workspace.isTrusted) startup()
     else context.subscriptions.push(v.workspace.onDidGrantWorkspaceTrust(startup))
     context.subscriptions.push(
-      v.window.registerTreeDataProvider('naimov.historyView', this.sidebar),
-      v.commands.registerCommand('naimov.browser', async (uri?: v.Uri) => {
+      v.window.registerTreeDataProvider('pavua.historyView', this.sidebar),
+      v.commands.registerCommand('pavua.browser', async (uri?: v.Uri) => {
         try {
           await this.open(uri)
         } catch (err) {
-          void v.window.showErrorMessage('Pavua · ' + error(err))
+          void v.window.showErrorMessage('pavua · ' + error(err))
         }
       }),
       v.window.onDidChangeActiveTextEditor((editor) => {
@@ -206,7 +188,7 @@ export class HistoryBrowser {
       return existing
     }
     const root = await realDirectory(folder.uri.fsPath)
-    if (path.dirname(root) === root || root.split(path.sep).some((c) => c.toLowerCase() === '.naimov'))
+    if (path.dirname(root) === root || root.split(path.sep).some((c) => privatePart(c)))
       throw Error('Open a project directory.')
     const tab = new Tab(this.context, this.views, root, folder, this.actions, selected)
     this.openTabs.set(id, tab)
@@ -264,12 +246,12 @@ class Tab {
     } catch {
       this.marksLocked = true
       void v.window.showWarningMessage(
-        'Pavua could not unlock these notes and bookmarks. History is available. The saved notes and bookmarks will stay unchanged.'
+        'pavua could not unlock these notes and bookmarks. History is available. The saved notes and bookmarks will stay unchanged.'
       )
     }
     this.initial = rel(root, selected)
-    this.cache = path.join(local(), 'naimov', 'browser', 'index', this.key.slice(0, 24))
-    const safety = path.join(local(), 'naimov', 'browser', 'safety')
+    this.cache = path.join(local(), 'pavua', 'browser', 'index', this.key.slice(0, 24))
+    const safety = path.join(local(), 'pavua', 'browser', 'safety')
     if (
       !local() ||
       v.workspace.workspaceFolders?.some(
@@ -280,8 +262,9 @@ class Tab {
     this.client = new HistoryClient(root, this.cache)
     const protectedRoots = () => [
       ...(this.discovered?.stores.flatMap((s) => [s.directory, ...(s.origin ? [s.origin] : [])]) ?? []),
-      path.join(local(), 'naimov'),
-      ...(process.env.NAIMOV_LOCAL ? [path.join(process.env.NAIMOV_LOCAL, 'naimov')] : []),
+      path.join(local(), previous),
+      path.join(local(), 'pavua'),
+      ...(process.env.PAVUA_LOCAL ? [path.join(process.env.PAVUA_LOCAL, 'pavua')] : []),
       ...(v.workspace.workspaceFolders ?? []).map((w) => w.uri.fsPath),
     ]
     this.restore = new RestoreUI(root, safety, views, protectedRoots, () => !this.disposed)
@@ -303,8 +286,8 @@ class Tab {
       }
     )
     this.panel = v.window.createWebviewPanel(
-      'naimov.history',
-      'Pavua · ' + folder.name,
+      'pavua.history',
+      'pavua · ' + folder.name,
       v.ViewColumn.Active,
       {
         enableScripts: true,
@@ -343,7 +326,7 @@ class Tab {
   }
   follow(uri: v.Uri) {
     const name = rel(this.root, uri)
-    if (!name || name.split('/').some((n) => n.toLowerCase() === '.naimov')) return
+    if (!name || name.split('/').some((n) => privatePart(n))) return
     this.initial = name
     this.post({ type: 'follow', path: name })
   }
@@ -397,7 +380,7 @@ class Tab {
       const extra = this.context.globalState.get<string[]>(this.extraKey, [])
       const found = await discover(this.root, locations, extra, {
         local: local(),
-        rust: process.env.NAIMOV_LOCAL || local(),
+        rust: process.env.PAVUA_LOCAL || local(),
       })
       if (this.disposed) return
       if (quiet && this.fingerprint === found.fingerprint && this.client.active) return
@@ -544,7 +527,7 @@ class Tab {
       )
     } else {
       const choice = await v.window.showOpenDialog({
-        title: 'Select a Pavua history directory ending in vscode or watch',
+        title: 'Select a pavua history directory ending in vscode or watch',
         canSelectFiles: false,
         canSelectFolders: true,
         canSelectMany: false,

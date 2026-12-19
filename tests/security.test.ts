@@ -36,7 +36,7 @@ function fixture(t: TestContext) {
     safety = path.join(root, 'safety')
   fs.mkdirSync(project)
   fs.mkdirSync(local)
-  const checkpoints = path.join(local, 'naimov', 'checkpoints', 'vscode')
+  const checkpoints = path.join(local, 'pavua', 'checkpoints', 'vscode')
   const opts = centralOptions(project, checkpoints, initialLocations())
   const store: Store = {
     id: 'original',
@@ -168,12 +168,12 @@ test('conversion rejects live writers, unrecognized files and interrupted swaps'
   assert.throws(() => checkStore(opts, 'start'), /Interrupted/)
 })
 test('isolated demo has signed synthetic markers, matching pinned CLI and exact earlier-state file check', (t) => {
-  const base = path.join(fixture(t).root, 'Pavua-070-0123456789abcdef')
+  const base = path.join(fixture(t).root, 'pavua-070-0123456789abcdef')
   const project = path.join(base, 'Playground'),
     home = path.join(base, 'local'),
     profile = path.join(base, 'profile')
-  for (const dir of [home, profile, path.join(project, '.naimov')]) fs.mkdirSync(dir, { recursive: true })
-  fs.writeFileSync(path.join(project, '.naimov', 'playground-v1'), 'naimov-playground-v1')
+  for (const dir of [home, profile, path.join(project, '.pavua')]) fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(project, '.pavua', 'playground-v1'), 'pavua-playground-v1')
   const latest = 'Hello, Playground!\r\n\r\nThe sky is gold.\r\nClouds at sunset.\r\nTry a new ending!'
   const file = path.join(project, 'hello.txt')
   fs.writeFileSync(file, latest)
@@ -182,7 +182,7 @@ test('isolated demo has signed synthetic markers, matching pinned CLI and exact 
   assert.equal(notes.length, 3)
   assert.ok(notes[0].seq < notes[1].seq && notes[1].seq < notes[2].seq)
   assert.equal(seedExample(base, project, home, profile), false)
-  const checkpoints = path.join(home, 'naimov', 'checkpoints', 'vscode')
+  const checkpoints = path.join(home, 'pavua', 'checkpoints', 'vscode')
   const { directory } = centralOptions(project, checkpoints, initialLocations())
   const through = [...rows(directory)].find((row) => row.kind === 'save')!.seq
   const bundle = exportPublication(

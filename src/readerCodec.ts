@@ -1,3 +1,4 @@
+import { privatePart } from './compat'
 import * as fs from 'node:fs'
 import { constants, zstdDecompressSync } from 'node:zlib'
 import { blake3 } from '@noble/hashes/blake3.js'
@@ -90,7 +91,7 @@ function location(value: unknown) {
     !name.includes('\\') &&
       !name.includes('\0') &&
       !name.includes(':') &&
-      !name.split('/').some((x) => !x || x === '.' || x === '..' || x.toLowerCase() === '.naimov'),
+      !name.split('/').some((x) => !x || x === '.' || x === '..' || privatePart(x)),
     'Invalid project-relative path'
   )
   return name

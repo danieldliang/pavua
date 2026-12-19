@@ -58,7 +58,7 @@ async function client(
       password: true,
       ignoreFocusOut: true,
       prompt:
-        'Enter a GitHub fine-grained access token. Pavua will not save it. Never enter your recovery key.',
+        'Enter a GitHub fine-grained access token. pavua will not save it. Never enter your recovery key.',
       validateInput: (s) =>
         /^github_pat_[a-zA-Z0-9_]{20,250}$/.test(s) ? undefined : 'Expected a fine-grained GitHub token.',
     })
@@ -268,14 +268,14 @@ export async function publishGitHub(context: v.ExtensionContext, share: Candidat
       localSession()
       assertProfile(context)
       if (share.fingerprint !== fingerprint())
-        throw Error('Only a share signed by this active Pavua profile can be witnessed.')
+        throw Error('Only a share signed by this active pavua profile can be witnessed.')
     }
     ensureOwner()
     const previous = context.globalState.get<GitHubRepo>(lastDestination)
     const input = await v.window.showInputBox({
       title: 'Witness a signed export · GitHub.com',
       prompt:
-        'Choose a dedicated personal repository with an initial commit and immutable releases enabled. Pavua will not change settings.',
+        'Choose a dedicated personal repository with an initial commit and immutable releases enabled. pavua will not change settings.',
       placeHolder: 'owner/pavua-witness',
       value: previous?.fullName,
       ignoreFocusOut: true,
@@ -323,7 +323,7 @@ export async function publishGitHub(context: v.ExtensionContext, share: Candidat
 async function showReceipt(share: Candidate, witness: GitHubWitness) {
   const code = receiptCode(witness)
   const bundle = [
-    'Pavua · through #' + share.through,
+    'pavua · through #' + share.through,
     'Signer fingerprint',
     share.fingerprint,
     'Endpoint receipt',
@@ -389,7 +389,7 @@ export async function setupGitHub(context: v.ExtensionContext) {
       modal: true,
       detail: [
         choice.private ? 'Private repository' : 'Public repository visible to everyone',
-        'GitHub will initialize a new repository with a README. Pavua will enable release immutability there and remember the destination. Existing repositories will stay unchanged.',
+        'GitHub will initialize a new repository with a README. pavua will enable release immutability there and remember the destination. Existing repositories will stay unchanged.',
         choice.private
           ? 'Setup publishes no history. Continuous witnessing requires separate opt-in and then publishes signed checkpoints automatically. Each manual export still requires confirmation.'
           : 'Setup publishes no history. Public repositories support individually confirmed exports only. Continuous witnessing requires a private repository.',
@@ -404,6 +404,6 @@ export async function setupGitHub(context: v.ExtensionContext) {
   )
   await context.globalState.update(lastDestination, repo)
   void v.window.showInformationMessage(
-    'Pavua · ' + repo.fullName + ' is ready. Choose Witness on GitHub after saving a signed share.'
+    'pavua · ' + repo.fullName + ' is ready. Choose Witness on GitHub after saving a signed share.'
   )
 }

@@ -24,6 +24,7 @@ for (const f of [
 ])
   copy(f)
 for (const f of [
+  'compat',
   'independent',
   'attest',
   'attestRoots',

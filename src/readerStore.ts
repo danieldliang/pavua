@@ -1,3 +1,4 @@
+import { namespaces } from './compat'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { HASH, hash, requireValid as check } from './chain'
@@ -70,13 +71,15 @@ export class Binding {
     )
     if (fs.lstatSync(cp, { throwIfNoEntry: false })) checkedFolder(cp)
     this.id = projectId(project)
-    const local = canonical(path.join(project, '.naimov', source)) === canonical(this.signed)
+    const local = namespaces.some(
+      (n) => canonical(path.join(project, '.' + n, source)) === canonical(this.signed)
+    )
     const prefix = this.id.slice(0, 24)
     const rustPath = path.toNamespacedPath(fs.realpathSync.native(this.base))
     if (!local) {
       check(
         !isInside(project, this.signed) &&
-          canonical(this.signed).endsWith('/naimov/' + prefix + '/' + source),
+          namespaces.some((n) => canonical(this.signed).endsWith('/' + n + '/' + prefix + '/' + source)),
         'Unexpected external store path'
       )
       if (this.vs) {

@@ -261,8 +261,8 @@ test('invalid requests, disabled consent and linked directories never reach the 
   await assert.rejects(stampFreeTSA(hash, () => false))
   const elsewhere = path.join(root, 'elsewhere')
   fs.mkdirSync(elsewhere)
-  const link = path.join(elsewhere, 'Pavua')
-  fs.symlinkSync(path.join(root, 'Pavua'), link, 'junction')
+  const link = path.join(elsewhere, 'pavua')
+  fs.symlinkSync(path.join(root, 'pavua'), link, 'junction')
   process.env.LOCALAPPDATA = elsewhere
   await assert.rejects(stampFreeTSA(hash))
   assert.equal(visits.mock.callCount(), 0)
@@ -320,5 +320,5 @@ test('FreeTSA receives only fresh-nonce SHA-256 DER requests, serialized across 
     nonces.add(nonce)
   }
   assert.equal(nonces.size, 3)
-  assert.deepEqual(fs.readdirSync(path.join(root, 'Pavua', 'network')), [])
+  assert.deepEqual(fs.readdirSync(path.join(root, 'pavua', 'network')), [])
 })

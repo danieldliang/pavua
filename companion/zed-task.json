@@ -1,0 +1,8 @@
+{
+  "label": "pavua",
+  "command": "node",
+  "args": ["D:/Tools/pavua/pavua.cjs", "."],
+  "cwd": "$ZED_WORKTREE_ROOT",
+  "allow_concurrent_runs": false,
+  "reveal": "always"
+}

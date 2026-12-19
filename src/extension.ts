@@ -1,3 +1,4 @@
+import { privatePart, previous } from './compat'
 import { seedExample } from './playground'
 import { encodeMarkers, type TimelineNote } from './timelineNotes'
 import { registerShareViewer } from './shareUI'
@@ -45,10 +46,10 @@ const ranges = (rs: readonly v.Range[]) => rs.map((r) => [position(r.start), pos
 const selections = (e: v.TextEditor): SelectionFrame[] =>
   e.selections.map((s) => ({ anchor: position(s.anchor), active: position(s.active) }))
 const warn = (message: string) => {
-  void v.window.showWarningMessage('Pavua · ' + message)
+  void v.window.showWarningMessage('pavua · ' + message)
 }
 const failure = (e: Error) => {
-  void v.window.showErrorMessage('Pavua · ' + e.message)
+  void v.window.showErrorMessage('pavua · ' + e.message)
 }
 const notify = (s: Session, kind: string, fields?: Fields) => s.queue({ kind, fields, time: now() })
 const nameOf = (s: Session) => (s.options.project ? path.basename(s.options.project) : 'loose buffers')
@@ -77,11 +78,11 @@ class Capture {
   busy() {
     return !!(this.sessions.size || this.starting.size || this.switching.size)
   }
-  private readonly bar = v.window.createStatusBarItem('naimov.status', v.StatusBarAlignment.Left, 1000)
+  private readonly bar = v.window.createStatusBarItem('pavua.status', v.StatusBarAlignment.Left, 1000)
   private readonly local = process.env.LOCALAPPDATA!
-  private readonly checkpoints = path.join(this.local, 'naimov', 'checkpoints', 'vscode')
+  private readonly checkpoints = path.join(this.local, 'pavua', 'checkpoints', 'vscode')
   private readonly externalStores = new Set<string>()
-  private readonly userStore = (path.resolve(this.local, 'naimov') + path.sep).toLowerCase()
+  private readonly userStore = (path.resolve(this.local, 'pavua') + path.sep).toLowerCase()
   private readonly opened = new Map<string, Route>()
   private readonly cells = new Map<string, v.Uri>()
   private readonly intent = new Map<
@@ -143,12 +144,12 @@ class Capture {
       },
       storage: (f) => this.dashboard(f),
     })
-    this.bar.name = 'Pavua Edit History'
+    this.bar.name = 'pavua Edit History'
     for (const id of context.globalState.keys())
       if (id.startsWith('storage.')) {
         for (const base of context.globalState.get<Locations>(id)?.known ?? []) this.skipStore(base, id)
       }
-    this.bar.command = 'naimov.manage'
+    this.bar.command = 'pavua.manage'
     context.subscriptions.push(this.bar, { dispose: () => this.releaseType() })
     this.render()
     this.listeners()
@@ -187,9 +188,11 @@ class Capture {
       throw Error('Select a trusted local Windows project.')
     if (
       path.dirname(root) === root ||
-      root.split(/[\\/]/).some((part) => part.toLowerCase() === '.naimov') ||
-      isInside(path.join(this.local, 'naimov'), root) ||
-      isInside(root, path.join(this.local, 'naimov'))
+      root.split(/[\\/]/).some((part) => privatePart(part)) ||
+      isInside(path.join(this.local, previous), root) ||
+      isInside(root, path.join(this.local, previous)) ||
+      isInside(path.join(this.local, 'pavua'), root) ||
+      isInside(root, path.join(this.local, 'pavua'))
     )
       throw Error('Choose a physical project folder outside history storage.')
     return folderIdentity(root)
@@ -323,7 +326,7 @@ class Capture {
           if (next.options.storage?.kind === 'fallback') this.nextCheck.set(next, now() + 60000)
           else
             void v.window.showInformationMessage(
-              'Pavua · Reconnected and verified pending history for ' + f.name + '.'
+              'pavua · Reconnected and verified pending history for ' + f.name + '.'
             )
         } catch (e) {
           if (!allowed()) return
@@ -371,7 +374,7 @@ class Capture {
   }
 
   private updateTyping(s?: Session) {
-    if (!s || !v.workspace.getConfiguration('naimov').get('shortcuts.typed')) {
+    if (!s || !v.workspace.getConfiguration('pavua').get('shortcuts.typed')) {
       this.releaseType()
       return
     }
@@ -393,7 +396,7 @@ class Capture {
       })
       if (!this.warnedAboutType) {
         this.warnedAboutType = true
-        warn('Typing intent is unavailable. Pavua will infer typing from document changes.')
+        warn('Typing intent is unavailable. pavua will infer typing from document changes.')
       }
     }
   }
@@ -407,10 +410,10 @@ class Capture {
     this.updateTyping(session)
     this.bar.text =
       (active.length
-        ? '$(record) Pavua · Recording · ' + active.map(nameOf).join(', ')
+        ? '$(record) pavua · Recording · ' + active.map(nameOf).join(', ')
         : all.length
-          ? '$(debug-pause) Pavua · Paused'
-          : '$(history) Pavua · Off') +
+          ? '$(debug-pause) pavua · Paused'
+          : '$(history) pavua · Off') +
       (active.some((s) => s.options.storage?.kind === 'fallback')
         ? ' · LOCAL FALLBACK'
         : active.some(
@@ -444,7 +447,7 @@ class Capture {
     const enabled = !!session
     if (enabled !== this.status) {
       this.status = enabled
-      void v.commands.executeCommand('setContext', 'naimov.recording', enabled)
+      void v.commands.executeCommand('setContext', 'pavua.recording', enabled)
     }
   }
 
@@ -459,7 +462,11 @@ class Capture {
     if (!['file', 'untitled'].includes(uri.scheme)) return
     if (uri.scheme === 'file') {
       const filename = uri.fsPath.toLowerCase()
-      if (filename.startsWith(this.userStore)) return
+      if (
+        filename.startsWith(this.userStore) ||
+        filename.startsWith((path.join(this.local, previous) + path.sep).toLowerCase())
+      )
+        return
       for (const prefix of this.externalStores) if (filename.startsWith(prefix)) return
     }
     const folder = uri.scheme === 'file' ? v.workspace.getWorkspaceFolder(uri) : undefined
@@ -635,7 +642,8 @@ class Capture {
 
   private skipStore(base: string, slot: string) {
     const project = slot.slice('storage.'.length, 'storage.'.length + 24)
-    this.externalStores.add((path.join(base, 'naimov', project) + path.sep).toLowerCase())
+    this.externalStores.add((path.join(base, previous, project) + path.sep).toLowerCase())
+    this.externalStores.add((path.join(base, 'pavua', project) + path.sep).toLowerCase())
   }
   private stores = new Map<string, Locations>()
   private async remember(slot: string, config: Locations) {
@@ -690,7 +698,7 @@ class Capture {
     const { config } = this.preferences(folder)
     const option = await v.window.showQuickPick(
       [
-        { label: 'Use device storage', description: path.join(this.local, 'naimov'), base: undefined },
+        { label: 'Use device storage', description: path.join(this.local, 'pavua'), base: undefined },
         { label: 'Choose another parent folder…', description: 'External or local drive', base: '' },
         ...config.known.map((base) => ({ label: 'Use previous location', description: base, base })),
       ],
@@ -706,7 +714,7 @@ class Capture {
     return (
       !existsSync(path.dirname(device.directory)) &&
       !existsSync(anchorFile(device)) &&
-      !existsSync(path.join(folder.uri.fsPath, '.naimov'))
+      !existsSync(path.join(folder.uri.fsPath, '.pavua'))
     )
   }
   private async hasRecordingSpace(base: string) {
@@ -845,7 +853,7 @@ class Capture {
     }
     await add(
       {
-        directory: path.join(this.local, 'naimov', 'vscode'),
+        directory: path.join(this.local, 'pavua', 'vscode'),
         checkpoints: this.checkpoints,
         requireAnchors: true,
       },
@@ -858,7 +866,7 @@ class Capture {
     const items = await this.historyList()
     if (!items.length) throw Error('No history locations found in this workspace.')
     if (items.length === 1 && !always) return items[0].history
-    return (await v.window.showQuickPick(items, { title: 'Choose a Pavua history', matchOnDetail: true }))
+    return (await v.window.showQuickPick(items, { title: 'Choose a pavua history', matchOnDetail: true }))
       ?.history
   }
 
@@ -886,7 +894,7 @@ class Capture {
             ? centralOptions(project, this.checkpoints, prefs.config, true)
             : activeOptions(project, this.checkpoints, prefs.config)
           : {
-              directory: path.join(this.local, 'naimov', 'vscode'),
+              directory: path.join(this.local, 'pavua', 'vscode'),
               checkpoints: this.checkpoints,
               requireAnchors: true,
             }
@@ -976,7 +984,7 @@ class Capture {
         warn(
           'External history unavailable. Recording this session locally in ' +
             options.directory +
-            '. Pavua will check for the drive and reconcile automatically.'
+            '. pavua will check for the drive and reconcile automatically.'
         )
         notify(s, 'gap', { reason: 'storage_fallback' })
       }
@@ -1103,8 +1111,8 @@ class Capture {
     const t = term && this.terminalAt(term)
     if (!term || !t || !term.shellIntegration)
       throw Error('Select a terminal with shell integration in a recording project.')
-    if (!v.workspace.getConfiguration('naimov').get('terminalOutput'))
-      throw Error('Enable Pavua terminal output in user settings first.')
+    if (!v.workspace.getConfiguration('pavua').get('terminalOutput'))
+      throw Error('Enable pavua terminal output in user settings first.')
     const answer = await v.window.showWarningMessage(
       'Record the next command and its output in ' +
         nameOf(t.session) +
@@ -1138,7 +1146,7 @@ class Capture {
       !!armed &&
       armed.session === t.session &&
       !!execution.cwd &&
-      !!v.workspace.getConfiguration('naimov').get('terminalOutput')
+      !!v.workspace.getConfiguration('pavua').get('terminalOutput')
     const run = { session: t.session, id, record, terminal }
     this.executions.set(execution, run)
     const fields = {
@@ -1410,8 +1418,8 @@ class Capture {
           }
       }),
       workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration('naimov.shortcuts.typed')) this.render()
-        if (!workspace.getConfiguration('naimov').get('terminalOutput')) this.cancelTerminal()
+        if (e.affectsConfiguration('pavua.shortcuts.typed')) this.render()
+        if (!workspace.getConfiguration('pavua').get('terminalOutput')) this.cancelTerminal()
         for (const s of this.sessions.values()) {
           if (!s.options.project) continue
           const uri = v.Uri.file(s.options.project)
@@ -1441,7 +1449,7 @@ class Capture {
 
   private async choose() {
     const sessions = [...this.sessions.values()]
-    if (!sessions.length) throw Error('Start a Pavua session first.')
+    if (!sessions.length) throw Error('Start a pavua session first.')
     if (sessions.length === 1) return sessions[0]
     return (
       await v.window.showQuickPick(
@@ -1458,7 +1466,7 @@ class Capture {
       return
     }
     const scope = 'ALL loose local and untitled files in this window'
-    const location = 'in %LOCALAPPDATA%\\naimov\\vscode.'
+    const location = 'in %LOCALAPPDATA%\\pavua\\vscode.'
     const answer = await v.window.showWarningMessage(
       'Start recording ' + scope + '?',
       {
@@ -1476,9 +1484,7 @@ class Capture {
 
   private commands() {
     const register = (name: string, run: () => Promise<unknown>) =>
-      this.context.subscriptions.push(
-        v.commands.registerCommand('naimov.' + name, () => run().catch(failure))
-      )
+      this.context.subscriptions.push(v.commands.registerCommand('pavua.' + name, () => run().catch(failure)))
     const withSession = (name: string, run: (s: Session) => void | Promise<void>) =>
       register(name, async () => {
         const s = await this.choose()
@@ -1490,7 +1496,7 @@ class Capture {
         if (h) await run(h)
       })
     this.context.subscriptions.push(
-      v.commands.registerCommand('naimov.chooseLocation', (uri?: v.Uri) =>
+      v.commands.registerCommand('pavua.chooseLocation', (uri?: v.Uri) =>
         this.chooseLocation(uri).catch(failure)
       )
     )
@@ -1511,12 +1517,12 @@ class Capture {
       )
     })
     this.context.subscriptions.push(
-      v.commands.registerCommand('naimov.start', (uri?: v.Uri) => this.askStart(false, uri).catch(failure)),
-      v.commands.registerCommand('naimov.stopFolder', async (uri: v.Uri) => {
+      v.commands.registerCommand('pavua.start', (uri?: v.Uri) => this.askStart(false, uri).catch(failure)),
+      v.commands.registerCommand('pavua.stopFolder', async (uri: v.Uri) => {
         const folder = v.workspace.getWorkspaceFolder(uri)
         if (folder) await this.stopFolder(folder).catch(failure)
       }),
-      v.commands.registerCommand('naimov.togglePause', (uri: v.Uri) => {
+      v.commands.registerCommand('pavua.togglePause', (uri: v.Uri) => {
         const s = this.sessions.get(key(uri))
         if (s) {
           if (s.paused) this.resume(s)
@@ -1542,6 +1548,9 @@ class Capture {
     register('settings', async () => {
       const choice = await v.window.showQuickPick(
         [
+          { label: 'More actions', description: 'Loose files, replay and diagnostics', cmd: 'advanced' },
+          { label: 'GitHub and timestamps', cmd: 'witnessDashboard' },
+          { label: 'Witness a shared history…', cmd: 'witnessShare' },
           { label: 'Recording sources', description: 'Editor and filesystem', cmd: 'captureMode' },
           { label: 'Storage and verification', cmd: 'storage' },
           { label: 'Encryption and recovery keys', cmd: 'security' },
@@ -1550,11 +1559,11 @@ class Capture {
           { label: 'History location', cmd: 'chooseLocation' },
           { label: 'Shortcuts and privacy', description: 'VS Code settings', cmd: 'native' },
         ],
-        { title: 'Pavua settings' }
+        { title: 'pavua settings' }
       )
       if (choice?.cmd === 'native')
-        await v.commands.executeCommand('workbench.action.openSettings', '@ext:naimov.naimov-vscode')
-      else if (choice) await v.commands.executeCommand('naimov.' + choice.cmd)
+        await v.commands.executeCommand('workbench.action.openSettings', '@ext:pavua.pavua-vscode')
+      else if (choice) await v.commands.executeCommand('pavua.' + choice.cmd)
     })
     register('startLoose', () => this.askStart(true))
     register('armTerminal', () => this.arm())
@@ -1589,14 +1598,15 @@ class Capture {
       const localTarget = target.fsPath.toLowerCase()
       if (
         localTarget.startsWith(this.userStore) ||
+        localTarget.startsWith((path.join(this.local, previous) + path.sep).toLowerCase()) ||
         [...this.externalStores].some((prefix) => localTarget.startsWith(prefix))
       )
-        throw Error('Choose a file outside all Pavua storage locations.')
+        throw Error('Choose a file outside all pavua storage locations.')
       const relative = path.relative(s.options.directory, target.fsPath)
       if (!relative.startsWith('..' + path.sep) && !path.isAbsolute(relative))
         throw Error('Choose a file outside history storage.')
       await fs.writeFile(target.fsPath, text, { flag: 'wx' })
-      void v.window.showInformationMessage('Pavua saved the reconstructed UTF-8 buffer.')
+      void v.window.showInformationMessage('pavua saved the reconstructed UTF-8 buffer.')
     })
     withHistory('openLog', async (s) => {
       const names = (await fs.readdir(s.options.directory)).filter((n) =>
@@ -1610,7 +1620,7 @@ class Capture {
       withHistory(full ? 'verifyFull' : 'verify', async (s) => {
         const state = await s.verify(full)
         void v.window.showInformationMessage(
-          'Pavua verified ' +
+          'pavua verified ' +
             state.count +
             ' records' +
             (full ? ' and replay' : '') +
@@ -1620,6 +1630,23 @@ class Capture {
         )
       })
     register('manage', async () => {
+      const sessions = [...this.sessions.values()]
+      const options = [
+        ...(!sessions.length ||
+        (v.workspace.workspaceFolders ?? []).some((f) => !this.sessions.has(key(f.uri)))
+          ? [{ label: 'Start recording', cmd: 'start' }]
+          : []),
+        ...(sessions.some((s) => !s.paused) ? [{ label: 'Pause', cmd: 'pause' }] : []),
+        ...(sessions.some((s) => s.paused) ? [{ label: 'Resume', cmd: 'resume' }] : []),
+        ...(sessions.length ? [{ label: 'Stop recording', cmd: 'stop' }] : []),
+        { label: 'History', cmd: 'browser' },
+        { label: 'Verify share', cmd: 'verifyShare' },
+        { label: 'Settings', cmd: 'settings' },
+      ]
+      const picked = await v.window.showQuickPick(options, { title: 'pavua' })
+      if (picked) await v.commands.executeCommand('pavua.' + picked.cmd)
+    })
+    register('advanced', async () => {
       const options: Record<string, string> = {
         'Open History Browser': 'browser',
         'Storage and verification': 'storage',
@@ -1645,13 +1672,13 @@ class Capture {
           'Record next project terminal command': 'armTerminal',
           'Cancel terminal recording': 'cancelTerminal',
         })
-      const chosen = await v.window.showQuickPick(Object.keys(options), { title: 'Pavua history' })
-      if (chosen) await v.commands.executeCommand('naimov.' + options[chosen])
+      const chosen = await v.window.showQuickPick(Object.keys(options), { title: 'pavua history' })
+      if (chosen) await v.commands.executeCommand('pavua.' + options[chosen])
     })
 
     for (const [intent, original] of Object.entries(commands)) {
       this.context.subscriptions.push(
-        v.commands.registerCommand('naimov.intent.' + intent, () => {
+        v.commands.registerCommand('pavua.intent.' + intent, () => {
           const editor = v.window.activeTextEditor
           const r = editor && this.route(editor.document.uri)
           if (editor && r) {
@@ -1673,20 +1700,26 @@ export async function activate(context: v.ExtensionContext) {
   if (process.platform !== 'win32' || v.env.remoteName || !v.workspace.isTrusted) return
   keyCommands(context, () => !!recorder?.busy())
   try {
+    if (v.extensions.getExtension(previous + '.' + previous + '-vscode')) {
+      void v.window.showErrorMessage(
+        'Save your recovery key in the previous version of pavua. Disable that version and reload before recording.'
+      )
+      return
+    }
     await unlockProfile(context)
   } catch (err) {
     if (context.extensionMode === v.ExtensionMode.Test) throw err
     void v.window
       .showErrorMessage(
-        'Pavua cannot access its profile key. Recording is disabled. Unlock VS Code secret storage or restore the matching offline recovery key.',
+        'pavua cannot access its profile key. Recording is disabled. Unlock VS Code secret storage or restore the matching offline recovery key.',
         'Restore key'
       )
       .then((result) => {
-        if (result) void v.commands.executeCommand('naimov.restoreRecoveryKey')
+        if (result) void v.commands.executeCommand('pavua.restoreRecoveryKey')
       })
     return
   }
-  const example = process.env.NAIMOV_EXAMPLE_ROOT
+  const example = process.env.PAVUA_EXAMPLE_ROOT
   if (example && v.workspace.workspaceFolders?.length === 1) {
     try {
       const sample = v.workspace.workspaceFolders[0].uri.fsPath

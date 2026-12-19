@@ -137,7 +137,7 @@ const player = transport(
 pairScroll()
 function follow(file) {
   if ($('sheet').open && $('noteText')) return
-  if (!file || state.pinned || file === state.file || file.toLowerCase().split('/').includes('.naimov'))
+  if (!file || state.pinned || file === state.file || file.toLowerCase().split('/').includes('.pavua'))
     return
   selectFile(file, true)
 }
@@ -782,7 +782,7 @@ async function stores() {
   for (const r of state.reports) {
     const row = node('div', 'listItem')
     row.append(
-      r.store.source === 'vscode' ? node('span', 'chip', 'Pavua') : srcBadge(r.store.source),
+      r.store.source === 'vscode' ? node('span', 'chip', 'pavua') : srcBadge(r.store.source),
       node('strong', '', '   ' + r.store.label),
       node('div', 'muted', r.store.directory),
       node(

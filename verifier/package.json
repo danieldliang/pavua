@@ -1,9 +1,9 @@
 {
   "name": "pavua-verifier",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "license": "Apache-2.0",
   "private": true,
-  "description": "Offline verification of Pavua signed histories with a Node.js CLI and browser module",
+  "description": "Offline verification of pavua signed histories with a Node.js CLI and browser module",
   "main": "dist/pavua-verifier.cjs",
   "browser": "dist/pavua-verifier.mjs",
   "engines": {

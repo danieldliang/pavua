@@ -45,7 +45,7 @@ function fixture(t: TestContext) {
     home = path.join(dir, 'device')
   fs.mkdirSync(project)
   fs.mkdirSync(home)
-  const checkpoints = path.join(home, 'naimov', 'checkpoints', 'vscode')
+  const checkpoints = path.join(home, 'pavua', 'checkpoints', 'vscode')
   const options = centralOptions(project, checkpoints, initialLocations())
   const store: Store = {
     id: 'sample-history',

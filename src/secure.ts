@@ -1,3 +1,4 @@
+import { previous } from './compat'
 import {
   createCipheriv,
   createDecipheriv,
@@ -12,17 +13,19 @@ import {
 
 // Keys stay in the extension host and trusted, short-lived workers. A
 // recipient only gets the SPKI public key. File and line formats are versioned.
-const magic = Buffer.from('NAIMOV\x00\x01', 'ascii')
-const prefix = 'Naimov.1.'
+const oldMagic = Buffer.from(previous.toUpperCase() + '\x00\x01', 'ascii')
+const magic = Buffer.from('pavua\x00\x00\x02', 'ascii')
+const oldPrefix = previous[0].toUpperCase() + previous.slice(1) + '.1.'
+const prefix = 'pavua.2.'
 const headerLength = magic.length + 16 + 12
 const tagLength = 16
-const context = 'naimov/profile/v1/'
+const context = previous + '/profile/v1/'
 const checksum = (data: Buffer) => createHash('sha256').update(data).digest('hex')
 type Keys = { root: Buffer; encryption: Buffer; names: Buffer; signer: KeyObject; id: string }
 let keys: Keys | undefined
 function decodeKey(secret: string) {
   const bytes = Buffer.from(secret, 'base64')
-  if (bytes.length !== 32 || bytes.toString('base64') !== secret) throw Error('Invalid Pavua profile key.')
+  if (bytes.length !== 32 || bytes.toString('base64') !== secret) throw Error('Invalid pavua profile key.')
   return bytes
 }
 function makeKeys(secret: string): Keys {
@@ -52,7 +55,7 @@ export function hasSecret() {
   return !!keys
 }
 function unlocked() {
-  if (!keys) throw Error('Encrypted Pavua history is locked. Restore the matching recovery key.')
+  if (!keys) throw Error('Encrypted pavua history is locked. Restore the matching recovery key.')
   return keys
 }
 export function workerSecret() {
@@ -77,19 +80,20 @@ export function opaqueName(id: string) {
   return keys ? createHmac('sha256', keys.names).update(id, 'utf8').digest('hex') : id
 }
 export function isSealed(data: Uint8Array) {
-  return Buffer.from(data.buffer, data.byteOffset, Math.min(data.length, magic.length)).equals(magic)
+  const tag = Buffer.from(data.buffer, data.byteOffset, Math.min(data.length, magic.length))
+  return tag.equals(magic) || tag.equals(oldMagic)
 }
 export function isSealedLine(line: string) {
-  return line.startsWith(prefix)
+  return line.startsWith(prefix) || line.startsWith(oldPrefix)
 }
-const failed = () => Error('Pavua authentication failed. The key is wrong or protected data changed.')
+const failed = () => Error('pavua authentication failed. The key is wrong or protected data changed.')
 function messageKey(header: Buffer) {
   return createHmac('sha256', unlocked().encryption)
     .update(header.subarray(0, magic.length + 16))
     .digest()
 }
 function aad(header: Buffer, domain: string) {
-  if (!domain) throw Error('Missing Pavua encryption context.')
+  if (!domain) throw Error('Missing pavua encryption context.')
   return Buffer.concat([header, Buffer.from(domain, 'utf8')])
 }
 // A fresh per-object subkey and random 96-bit GCM IV avoid shared counters
@@ -141,9 +145,11 @@ export function openLine(data: string, domain: string, required = false) {
     if (required) throw failed()
     return data
   }
-  const wire = data.slice(prefix.length)
+  const legacy = data.startsWith(oldPrefix)
+  const wire = data.slice(legacy ? oldPrefix.length : prefix.length)
   const bytes = Buffer.from(wire, 'base64')
-  if (bytes.toString('base64') !== wire) throw failed()
+  if (!bytes.subarray(0, magic.length).equals(legacy ? oldMagic : magic) || bytes.toString('base64') !== wire)
+    throw failed()
   return unseal(bytes, domain, true).toString('utf8')
 }
 
@@ -152,7 +158,7 @@ export function openLine(data: string, domain: string, required = false) {
 export function recoveryDocument() {
   return (
     JSON.stringify(
-      { format: 'naimov-recovery-v1', fingerprint: fingerprint(), secret: workerSecret()! },
+      { format: 'pavua-recovery-v1', fingerprint: fingerprint(), secret: workerSecret()! },
       null,
       2
     ) + '\n'
@@ -164,14 +170,14 @@ export function parseRecovery(data: string) {
   try {
     value = JSON.parse(data)
   } catch {
-    throw Error('Invalid Pavua recovery file.')
+    throw Error('Invalid pavua recovery file.')
   }
   const r = value as { format?: unknown; fingerprint?: unknown; secret?: unknown }
   if (
-    r?.format !== 'naimov-recovery-v1' ||
+    (r?.format !== 'pavua-recovery-v1' && r?.format !== previous + '-recovery-v1') ||
     typeof r.secret !== 'string' ||
     secretId(r.secret) !== r.fingerprint
   )
-    throw Error('Invalid or damaged Pavua recovery file.')
+    throw Error('Invalid or damaged pavua recovery file.')
   return { secret: r.secret, fingerprint: r.fingerprint as string }
 }

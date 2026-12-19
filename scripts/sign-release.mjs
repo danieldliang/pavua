@@ -16,11 +16,12 @@ if (
 if (dirname(resolve(keyPath)) === dirname(resolve(source)))
   throw Error('Keep the private key outside the release.')
 const helper = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+// The v1 DPAPI entropy starts with ASCII 80. Preserve its original casing.
 function dpapi(input, action) {
   const command =
     "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Security; $data=[Convert]::FromBase64String([Console]::In.ReadToEnd()); $bytes=[Security.Cryptography.ProtectedData]::" +
     action +
-    "($data,[Text.Encoding]::UTF8.GetBytes('Pavua release signing v1'),[Security.Cryptography.DataProtectionScope]::CurrentUser); [Console]::Out.Write([Convert]::ToBase64String($bytes))"
+    "($data,[Text.Encoding]::UTF8.GetBytes(([string][char]80 + 'avua release signing v1')),[Security.Cryptography.DataProtectionScope]::CurrentUser); [Console]::Out.Write([Convert]::ToBase64String($bytes))"
   return Buffer.from(
     execFileSync(helper, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command], {
       input: input.toString('base64'),

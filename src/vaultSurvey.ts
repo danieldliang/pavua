@@ -93,7 +93,7 @@ function measure(usage: Usage) {
 }
 
 function cacheBytes(project: string, home: string, remove = false) {
-  const cache = path.join(home, 'naimov', 'browser', 'index', projectId(project).slice(0, 24))
+  const cache = path.join(home, 'pavua', 'browser', 'index', projectId(project).slice(0, 24))
   if (isInside(project, cache)) throw Error('Index folder overlaps the project.')
   if (!fs.lstatSync(cache, { throwIfNoEntry: false })) return 0
   real(cache)
@@ -133,7 +133,7 @@ export async function survey(
   extra: string[] = [],
   action: 'survey' | 'verify' | 'clean' = 'survey'
 ): Promise<Survey> {
-  const cp = path.join(home.local, 'naimov', 'checkpoints', 'vscode')
+  const cp = path.join(home.local, 'pavua', 'checkpoints', 'vscode')
   let reclaimed = 0
   if (action === 'clean')
     reclaimed = await exclusive(project, cp, async () => cacheBytes(project, home.local, true))

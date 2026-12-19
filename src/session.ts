@@ -256,6 +256,10 @@ export class Session {
       .catch((e) => this.fail(e))
       .finally(() => this.batches--)
   }
+  async savedTimeline() {
+    this.flush()
+    return (await this.send({ type: 'verify', full: false, timeline: true })) as import('./savedTimeline').Timeline
+  }
   async verify(full = false) {
     this.flush()
     return (await this.send({ type: 'verify', full })) as Inspection
