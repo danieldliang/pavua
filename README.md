@@ -12,7 +12,7 @@ Record saved changes from Delta and Zed on Windows, or capture individual edits 
 
 **Viewer privacy.** The viewer processes shares and comparison files in your browser without uploading them. Opening the hosted page contacts GitHub Pages, which [logs visitor IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). You trust the code delivered by the site on that visit. For sensitive work, [verify a downloaded copy or rebuild it yourself](https://github.com/danieldliang/pavua/blob/v2.2.0/verifier/README.md#getting-a-trusted-copy), disconnect and open the local HTML file before selecting a share.
 
-pavua stands for **Provenance And Verification Using Attestations**. The recorder signs events locally. Optional GitHub and FreeTSA evidence shows that commitments existed by particular times. A valid history can be an earlier prefix. It cannot identify who typed the edits, prove human authorship or rule out other histories. The public software is available under the [Apache License 2.0](https://github.com/danieldliang/pavua/blob/v2.2.0/LICENSE).
+pavua stands for **Provenance And Versioning Using Attestations**. The recorder signs events locally. Optional GitHub and FreeTSA evidence shows that commitments existed by particular times. A valid history can be an earlier prefix. It cannot identify who typed the edits, prove human authorship or rule out other histories. The public software is available under the [Apache License 2.0](https://github.com/danieldliang/pavua/blob/v2.2.0/LICENSE).
 
 ## Before recording
 
