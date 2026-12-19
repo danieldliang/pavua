@@ -4,8 +4,11 @@ import { MAX_PORTABLE_BYTES, verifyPortable } from '../src/portable'
 import { MAX_SNAPSHOT_BYTES } from '../src/publication'
 import { verificationReport } from '../src/verificationReport'
 import { normalizePins, summary } from './offline.common'
+import { addProjectReport, compareProject, folderEntries } from './offline.project'
+import { zipEntries } from './offline.zip'
 
 let checked
+let projectTicket
 
 function snapshot(index) {
   const d = checked.proof.rows[index]?.disclosure
@@ -83,6 +86,34 @@ async function receive(msg) {
     return
   }
   if (!checked) return
+  if (msg.type === 'cancelProject') {
+    projectTicket = undefined
+    return
+  }
+  if (msg.type === 'project') {
+    const { ticket, source } = msg
+    projectTicket = ticket
+    const current = checked
+    const entries = source === 'zip' ? await zipEntries(msg.file) : folderEntries(msg.files)
+    let last = -Infinity
+    const progress = (done, total) => {
+      if (ticket !== projectTicket) throw Error('Comparison canceled.')
+      if (performance.now() - last < 100) return
+      last = performance.now()
+      self.postMessage({ type: 'projectProgress', ticket, done, total })
+    }
+    const result = await compareProject(current.verified.files, entries, source, progress)
+    if (projectTicket !== ticket || current !== checked) return
+    projectTicket = undefined
+    self.postMessage({
+      type: 'projectResult',
+      ticket,
+      root: result.root,
+      extras: result.extras,
+      verificationReport: addProjectReport(verificationReport(current), result.report),
+    })
+    return
+  }
   if (msg.type === 'revisions') {
     self.postMessage({ type: 'revisions', revision: msg.revision, ...revisions(msg.left, msg.right) })
     return
@@ -113,6 +144,7 @@ self.onmessage = ({ data }) => {
   receive(data).catch((e) =>
     self.postMessage({
       type: 'error',
+      project: data.type === 'project',
       ticket: data.ticket,
       revision: data.revision,
       message: String(e.message).slice(0, 300),

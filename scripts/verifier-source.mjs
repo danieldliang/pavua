@@ -21,6 +21,7 @@ for (const f of [
   'scripts/offline.mjs',
   'scripts/verify-cli.mjs',
   'scripts/standalone-smoke.py',
+  'scripts/project-smoke.py',
 ])
   copy(f)
 for (const f of [
@@ -40,6 +41,9 @@ for (const f of [
 for (const f of [
   'example.json',
   'offline.common.js',
+  'offline.compare.js',
+  'offline.project.js',
+  'offline.zip.js',
   'offline.revisions.js',
   'offline.css',
   'offline.html',

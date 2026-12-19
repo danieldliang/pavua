@@ -748,6 +748,112 @@ aside {
   margin-top: 6px;
   font-size: 14px;
 }
+#projectPanel {
+  margin-bottom: 16px;
+}
+.projectHead,
+.projectActions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.projectActions button {
+  background: var(--tint);
+  border-color: transparent;
+  color: var(--blue);
+  gap: 7px;
+}
+.projectActions button:hover:not(:disabled) {
+  border-color: var(--blue);
+}
+#projectPending,
+#projectResults {
+  margin-top: 14px;
+}
+#projectResults {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+#projectSummary {
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+#projectFilter {
+  flex: 0 1 210px;
+}
+#projectScope {
+  margin-top: 6px;
+}
+#projectList {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  max-height: 250px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+#projectList li {
+  padding: 8px 12px;
+  display: grid;
+  grid-template-columns: minmax(9em, 18%) minmax(0, 1fr);
+  gap: 4px 14px;
+  font-size: 13px;
+}
+#projectList li + li {
+  border-top: 1px solid var(--line);
+}
+#projectList bdi {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#projectList strong {
+  color: var(--red);
+  font-weight: 600;
+}
+#projectList [data-status='matched'],
+#projectList [data-status='deleted'],
+#projectOutcome[data-kind='good'] {
+  color: var(--green);
+}
+#projectList [data-status='extra'],
+#projectList [data-status='unverified'],
+#projectOutcome[data-kind='review'],
+#reportStatus[data-kind='review'] {
+  color: var(--amber);
+}
+#projectStatus[data-kind='error'],
+#projectOutcome[data-kind='error'] {
+  color: var(--red);
+}
+#moreProject {
+  margin-top: 10px;
+}
+#buildNote {
+  color: var(--amber);
+  font-size: 13px;
+  margin: 14px 0 0;
+}
+@media (max-width: 620px) {
+  .projectActions {
+    width: 100%;
+  }
+  .projectActions button {
+    flex: 1 1 130px;
+    padding: 8px;
+    font-size: 13px;
+  }
+  #projectList li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  #projectFilter {
+    flex: 1 1 100%;
+  }
+}
 #compare {
   border-top: 1px solid var(--line);
 }

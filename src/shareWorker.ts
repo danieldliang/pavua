@@ -1,5 +1,6 @@
 import { previous } from './compat'
 import { verificationReport } from './verificationReport'
+import { compareSelection, type ProjectSource } from './projectInput'
 import { shareTag } from './githubWitness'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -153,16 +154,67 @@ function replay(
     const bytes = boundedFile(candidate, MAX_SNAPSHOT_BYTES, false)
     return Buffer.from(blake3(bytes)).toString('hex') === target.digest
   }
-  return { header, frame, compare }
+  function project(
+    source: ProjectSource,
+    candidate: string,
+    progress?: (done: number, total: number) => void,
+    active?: () => void
+  ) {
+    return compareSelection(verified.files, source, candidate, progress, active)
+  }
+  return { header, frame, compare, project }
 }
 export type ShareHeader = ReturnType<typeof readProof>['header']
+
+type ReaderRequest =
+  | number
+  | { index: number; candidate: string }
+  | { type: 'project'; ticket: number; source: ProjectSource; candidate: string }
+  | { type: 'cancelProject'; ticket: number }
 
 if (parentPort && workerData?.kind === 'readShare') {
   const port = parentPort
   void readShare(workerData.file, workerData.pins)
-    .then(({ header, frame, compare }) => {
-      port.on('message', (request: number | { index: number; candidate: string }) => {
+    .then(({ header, frame, compare, project }) => {
+      let pending: number | undefined
+      port.on('message', (request: ReaderRequest) => {
         if (typeof request !== 'number') {
+          if ('type' in request) {
+            const { ticket } = request
+            if (!Number.isSafeInteger(ticket)) return
+            if (request.type === 'cancelProject') {
+              if (ticket === pending) pending = undefined
+              return
+            }
+            if (request.type !== 'project') return
+            pending = ticket
+            let last = -Infinity
+            void project(
+              request.source,
+              request.candidate,
+              (done, total) => {
+                if (performance.now() - last < 100) return
+                last = performance.now()
+                port.postMessage({ type: 'projectProgress', ticket, done, total })
+              },
+              () => {
+                if (pending !== ticket) throw Error('Comparison canceled.')
+              }
+            ).then(
+              (result) => {
+                if (pending !== ticket) return
+                pending = undefined
+                port.postMessage({ type: 'projectResult', ticket, ...result })
+              },
+              (error: Error) => {
+                if (pending !== ticket) return
+                pending = undefined
+                port.postMessage({ type: 'projectError', ticket, message: error.message })
+              }
+            )
+            return
+          }
+          pending = undefined
           try {
             port.postMessage({ type: 'compared', match: compare(request.index, request.candidate) })
           } catch {

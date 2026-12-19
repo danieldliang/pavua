@@ -1,5 +1,6 @@
 import { labels, origin, source } from './offline.common'
 import { preview, revisionViewer } from './offline.revisions'
+import { projectPanel } from './offline.compare'
 
 const $ = (id) => document.getElementById(id)
 const safe = (value) =>
@@ -36,6 +37,7 @@ const revisions = revisionViewer(
   stop,
   () => visible[cursor]
 )
+const project = projectPanel(startProject, compareSlot)
 function status(msg, kind) {
   $('status').hidden = !msg
   $('status').dataset.kind = kind ?? ''
@@ -48,6 +50,7 @@ function stop() {
 }
 function discard() {
   stop()
+  project.reset()
   revisions.reset()
   clearTimeout(seek)
   worker?.terminate()
@@ -191,6 +194,9 @@ function applyFilter(seq) {
   revisions.set(session.rows, visible)
 }
 function compareSlot() {
+  if (!session) return
+  project.reset()
+  worker.postMessage({ type: 'cancelProject' })
   comparison++
   session.compared = undefined
   $('download').disabled = false
@@ -208,6 +214,22 @@ function compareSlot() {
 function showComparison(msg, kind = '') {
   $('match').dataset.kind = kind
   text('match', msg)
+}
+function startProject(selection) {
+  if (!worker || !session || !session.result.files.length) return
+  compareSlot()
+  if (selection.source === 'folder' && !selection.files) {
+    project.status('Choose a folder with at most 10,000 files.', true)
+    return
+  }
+  project.status(selection.source === 'zip' ? 'Reading the ZIP directory…' : 'Checking folder paths…')
+  $('download').disabled = true
+  try {
+    worker.postMessage({ type: 'project', ticket: comparison, ...selection })
+  } catch {
+    $('download').disabled = false
+    project.status('The browser could not read this selection. Choose the files again.', true)
+  }
 }
 function render(data) {
   const { result: r, rows, events, notes } = data
@@ -282,6 +304,7 @@ function render(data) {
     $('events').append(item)
   }
   $('target').disabled = !r.files.length
+  project.enable(!!r.files.length)
   $('filter').append(new Option('All signed records', 'all'))
   if (r.disclosed) $('filter').append(new Option('Disclosed snapshots', 'opened'))
   const visiblePaths = new Set(rows.filter((row) => row[1]).map((row) => row[1].toLowerCase()))
@@ -333,8 +356,20 @@ async function openShare(file) {
       else if (data.revision !== undefined) revisions.draw(data)
       else if (data.ticket !== undefined) {
         if (data.ticket !== comparison) return
+        if (data.type === 'projectProgress') {
+          project.status('Checking files… ' + data.done + ' of ' + data.total)
+          return
+        }
         $('download').disabled = false
-        if (data.type === 'error') showComparison(data.message, 'error')
+        if (data.type === 'projectResult') {
+          session.compared = data.verificationReport
+          $('reportStatus').dataset.kind = project.render(data)
+          text(
+            'reportStatus',
+            $('projectOutcome').textContent + '. The report includes the project comparison.'
+          )
+        } else if (data.type === 'error' && data.project) project.status(data.message, true)
+        else if (data.type === 'error') showComparison(data.message, 'error')
         else {
           session.compared = data.verificationReport
           text(
@@ -455,7 +490,7 @@ $('candidate').onchange = async () => {
   const file = $('candidate').files[0]
   $('candidate').value = ''
   if (!file || !worker) return
-  session.compared = undefined
+  compareSlot()
   $('download').disabled = true
   text('reportStatus', '')
   showComparison('Comparing bytes…')
@@ -496,5 +531,7 @@ window.addEventListener('dragleave', (e) => {
 window.addEventListener('drop', (e) => {
   e.preventDefault()
   document.body.classList.remove('fileHover')
-  openShare(e.dataTransfer.files[0])
+  const file = e.dataTransfer.files[0]
+  if (session && file && /\.zip$/i.test(file.name)) startProject({ source: 'zip', file })
+  else openShare(file)
 })

@@ -29,13 +29,15 @@
   <span class="subbrand">History verifier</span>
   <div class="grow"></div>
   <a id="repoLink" href="https://github.com/danieldliang/pavua" rel="noopener noreferrer" target="_blank">GitHub <svg aria-hidden="true"><use href="#outIcon"/></svg></a>
-  <a id="getViewer" href="https://github.com/danieldliang/pavua/releases/download/v2.0.0/pavua-verify-2.0.0.html" rel="noopener noreferrer" target="_blank" download="pavua-verify-2.0.0.html">
-    <svg aria-hidden="true"><use href="#downloadIcon"/></svg>Download<span> offline viewer</span> v2.0.0
+  <a id="getViewer" href="https://github.com/danieldliang/pavua/releases/download/v2.1.0/pavua-verify-2.1.0.html" rel="noopener noreferrer" target="_blank" download="pavua-verify-2.1.0.html">
+    <svg aria-hidden="true"><use href="#downloadIcon"/></svg>Download<span> offline viewer</span> v2.1.0
   </a>
 </div></header>
 <main class="wrap">
   <input type="file" id="share" accept=".pavua-share" hidden>
   <input type="file" id="candidate" hidden>
+  <input type="file" id="projectFolder" webkitdirectory multiple hidden>
+  <input type="file" id="projectZip" accept=".zip,application/zip" hidden>
   <section id="start">
     <div class="art" aria-hidden="true">
       <svg viewBox="0 0 280 72"><path d="M0 36h280M50 36c28 0 14-24 46-24h86c30 0 22 24 50 24M70 36c30 0 14 24 44 24h28c28 0 20-24 52-24"/>
@@ -43,7 +45,7 @@
       <rect x="119" y="15" width="42" height="42" rx="12"/><use href="#shield" x="128" y="24" width="24" height="24"/></svg>
     </div>
     <h1>Verify a shared history</h1>
-    <p class="lead">Check signatures and timestamps, replay edits and compare revisions.</p>
+    <p class="lead">Check signatures and timestamps, replay edits and compare a folder or ZIP.</p>
     <button id="pick" type="button">
       <span class="choose"><svg aria-hidden="true"><use href="#folder"/></svg>Choose a file</span>
       <span class="dropLabel">or drop a <strong>.pavua-share</strong> file here</span>
@@ -88,6 +90,38 @@
       <p id="reportStatus" class="small" role="status"></p>
       <div id="numbers"></div>
     </div>
+    <section id="projectPanel" class="card pad" aria-labelledby="projectHeading">
+      <div class="projectHead">
+        <div>
+          <h2 id="projectHeading">Compare project</h2>
+          <p class="small muted" id="projectHint">Check files against the signed cutoff. All comparisons run on this device.</p>
+        </div>
+        <div class="projectActions">
+          <button id="chooseFolder" aria-describedby="projectHint">
+            <svg aria-hidden="true"><use href="#folder"/></svg>Compare folder
+          </button>
+          <button id="chooseZip" aria-describedby="projectHint">
+            <svg aria-hidden="true"><use href="#file"/></svg>Compare ZIP
+          </button>
+        </div>
+      </div>
+      <div class="row" id="projectPending" hidden>
+        <p class="small grow" id="projectStatus" role="status"></p>
+        <button id="cancelProject" hidden>Cancel</button>
+      </div>
+      <div id="projectResults" hidden>
+        <div class="projectHead">
+          <div role="status">
+            <h3 id="projectOutcome"></h3>
+            <p class="small" id="projectSummary"></p>
+          </div>
+          <select id="projectFilter" aria-label="Filter project results"></select>
+        </div>
+        <p class="small muted" id="projectScope"></p>
+        <ul id="projectList" aria-label="Project files" tabindex="0"></ul>
+        <button id="moreProject" hidden>Show more files</button>
+      </div>
+    </section>
     <div class="columns" id="layout">
       <section class="card replay" aria-labelledby="history">
         <div class="row title">
@@ -150,12 +184,12 @@
     <summary>Verify the offline viewer <span class="hint">SHA-256</span></summary>
     <div class="pad">
       <ol>
-        <li>Download <a href="https://github.com/danieldliang/pavua/releases/download/v2.0.0/pavua-verify-2.0.0.html" rel="noopener noreferrer" target="_blank" download="pavua-verify-2.0.0.html">pavua-verify-2.0.0.html</a> and the <a href="https://github.com/danieldliang/pavua/releases/download/v2.0.0/pavua-2.0.0-SHA256SUMS.txt" rel="noopener noreferrer" target="_blank">release checksums</a> from GitHub.</li>
+        <li>Download <a href="https://github.com/danieldliang/pavua/releases/download/v2.1.0/pavua-verify-2.1.0.html" rel="noopener noreferrer" target="_blank" download="pavua-verify-2.1.0.html">pavua-verify-2.1.0.html</a> and the <a href="https://github.com/danieldliang/pavua/releases/download/v2.1.0/pavua-2.1.0-SHA256SUMS.txt" rel="noopener noreferrer" target="_blank">release checksums</a> from GitHub.</li>
         <li>Before opening the file, run the command for your system from its download folder.
           <dl>
-            <dt>Windows PowerShell</dt><dd><code>Get-FileHash -Algorithm SHA256 .\pavua-verify-2.0.0.html</code></dd>
-            <dt>macOS</dt><dd><code>shasum -a 256 pavua-verify-2.0.0.html</code></dd>
-            <dt>Linux</dt><dd><code>sha256sum pavua-verify-2.0.0.html</code></dd>
+            <dt>Windows PowerShell</dt><dd><code>Get-FileHash -Algorithm SHA256 .\pavua-verify-2.1.0.html</code></dd>
+            <dt>macOS</dt><dd><code>shasum -a 256 pavua-verify-2.1.0.html</code></dd>
+            <dt>Linux</dt><dd><code>sha256sum pavua-verify-2.1.0.html</code></dd>
           </dl>
         </li>
         <li>Compare all 64 characters with the entry for that HTML file. Letter case doesn’t matter. If they differ, stop. If they match, open the downloaded file in your browser. It works offline.</li>
@@ -166,7 +200,7 @@
 </main>
 <footer class="wrap">
   <div class="row build">
-    <a href="https://github.com/danieldliang/pavua/releases/tag/v2.0.0" rel="noopener noreferrer" target="_blank">pavua v2.0.0</a>
+    <a href="https://github.com/danieldliang/pavua/releases/tag/v2.1.0" rel="noopener noreferrer" target="_blank">pavua v2.1.0</a>
     <span>Source commit <code id="sourceCommit">__SOURCE_COMMIT__</code></span>
     <a href="https://github.com/danieldliang/pavua" rel="noopener noreferrer" target="_blank">View on GitHub</a>
   </div>

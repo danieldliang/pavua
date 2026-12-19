@@ -16,6 +16,7 @@ import type { ShareOptions, ShareResult, ShareCursor } from './historyEngine'
 import type { ShareHeader } from './shareWorker'
 import { compareExpectedValues, MAX_PORTABLE_BYTES } from './portable'
 import { updateReport } from './verificationReport'
+import { addProjectReport, type ProjectResult, type ProjectSource } from './projectInput'
 import { offerShareActions } from './sharingInstructions'
 import { eligibleNotes, publicNote, type TimelineNote } from './timelineNotes'
 import { MAX_PUBLICATION_NOTES, MAX_PUBLICATION_PATHS, MAX_PUBLICATION_BYTES } from './publication'
@@ -454,6 +455,9 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
     let targetLabel = ''
     let targetIndex = -1
     const comparisons = new Map<number, boolean>()
+    let project: ProjectResult | undefined
+    let ticket = 0
+    let progress: { done: number; total: number } | undefined
     const comparisonSummary = () => ({
       checked: comparisons.size,
       different: Array.from(comparisons.values()).filter((match) => !match).length,
@@ -502,11 +506,12 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
         // comes from this immutable worker result and completed local checks.
         if (!current()) return
         if (!header.verificationReport) throw Error('No verified report.')
-        const report = updateReport(
+        const base = updateReport(
           header.verificationReport,
           checked.matched,
           [...comparisons].map(([index, matches]) => ({ path: header.files[index].path, matches }))
         )
+        const report = project ? addProjectReport(base, project.report) : base
         await exportFile(output, Buffer.from(JSON.stringify(report, null, 2) + '\n'))
         if (!disposed) void v.window.showInformationMessage('Saved a new pavua verification report.')
       } catch {
@@ -517,6 +522,59 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
       } finally {
         saving = false
         if (!disposed) void view.webview.postMessage({ type: 'reportClosed' })
+      }
+    }
+    function cancelProject() {
+      if (!progress) return
+      worker.postMessage({ type: 'cancelProject', ticket })
+      ++ticket
+      progress = undefined
+      comparing = false
+      void view.webview.postMessage({ type: 'projectClear' })
+    }
+    async function compareProject(source: ProjectSource) {
+      if (
+        (source !== 'folder' && source !== 'zip') ||
+        comparing ||
+        saving ||
+        !reviewReady() ||
+        !header.files.length ||
+        !v.workspace.isTrusted ||
+        v.env.remoteName
+      )
+        return
+      comparing = true
+      const folder = source === 'folder'
+      const checked = lastCheck
+      try {
+        const picked = await v.window.showOpenDialog({
+          title:
+            (folder ? 'Select the project root' : 'Select a project ZIP') + ' for cutoff #' + header.through,
+          openLabel: folder ? 'Compare folder' : 'Compare ZIP',
+          canSelectFiles: !folder,
+          canSelectFolders: folder,
+          canSelectMany: false,
+          ...(folder ? {} : { filters: { 'ZIP archives': ['zip'] } }),
+        })
+        if (!picked?.length || !reviewReady() || checked !== lastCheck || !v.workspace.isTrusted) return
+        project = undefined
+        comparisons.clear()
+        void view.webview.postMessage({ type: 'comparisons', ...comparisonSummary() })
+        const selected = picked[0]
+        if (selected.scheme !== 'file' || selected.authority) throw Error()
+        const candidate = localPath(selected.fsPath)
+        progress = { done: 0, total: 0 }
+        void view.webview.postMessage({ type: 'projectProgress', ...progress })
+        worker.postMessage({ type: 'project', source, candidate, ticket: ++ticket })
+      } catch {
+        progress = undefined
+        if (!disposed)
+          void view.webview.postMessage({
+            type: 'projectError',
+            message: 'Choose a local folder or ZIP outside private history storage.',
+          })
+      } finally {
+        if (!progress) comparing = false
       }
     }
     async function compare(index: number) {
@@ -553,6 +611,8 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
           canSelectMany: false,
         })
         if (!picked || !reviewReady() || !v.workspace.isTrusted) return
+        project = undefined
+        void view.webview.postMessage({ type: 'projectClear' })
         if (picked[0].scheme !== 'file' || picked[0].authority) throw Error()
         const candidate = localPath(picked[0].fsPath)
         targetIndex = selected.index
@@ -634,6 +694,7 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
     }
     const messages = view.webview.onDidReceiveMessage((m) => {
       if (m?.type === 'editingPins') {
+        cancelProject()
         editingPins = true
         lastCheck = compareExpectedValues(header, {})
       } else if (m?.type === 'checkPins') {
@@ -651,8 +712,10 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
       } else if (m?.type === 'saveReport') void saveReport()
       else if (m?.type === 'checkGitHub') void checkWitness()
       else if (m?.type === 'compare') void compare(m.index)
+      else if (m?.type === 'compareProject') void compareProject(m.source)
+      else if (m?.type === 'cancelProject') cancelProject()
       else if (m?.type === 'checkContinuity') void checkContinuity()
-      else if (m?.type === 'ready')
+      else if (m?.type === 'ready') {
         void view.webview.postMessage({
           ...header,
           receipts: undefined,
@@ -662,7 +725,9 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
           editingPins,
           comparisons: comparisonSummary(),
         })
-      else if (
+        if (progress) void view.webview.postMessage({ type: 'projectProgress', ...progress })
+        else if (project) void view.webview.postMessage({ type: 'projectResult', ...project })
+      } else if (
         m?.type === 'revision' &&
         Number.isSafeInteger(m.index) &&
         m.index >= 0 &&
@@ -674,6 +739,27 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
     })
     worker.on('message', (data) => {
       if (disposed) return
+      if (
+        data?.type === 'projectProgress' ||
+        data?.type === 'projectResult' ||
+        data?.type === 'projectError'
+      ) {
+        if (!progress || data.ticket !== ticket) return
+        if (data.type === 'projectProgress') {
+          progress = { done: data.done, total: data.total }
+          void view.webview.postMessage({ type: 'projectProgress', ...progress })
+          return
+        }
+        progress = undefined
+        comparing = false
+        if (data.type === 'projectError') {
+          void view.webview.postMessage({ type: 'projectError', message: data.message })
+        } else {
+          project = { report: data.report, extras: data.extras, root: data.root }
+          void view.webview.postMessage({ type: 'projectResult', ...project })
+        }
+        return
+      }
       if (data?.type === 'compared') {
         if (!comparing || targetIndex < 0) return
         if (typeof data.match === 'boolean') comparisons.set(targetIndex, data.match)
@@ -876,7 +962,7 @@ summary .icon{transition:transform .15s}
 #pinResult[data-kind=pass]{color:var(--accent)}
 #pinResult[data-kind=error],.badge.failed{color:var(--vscode-errorForeground,#ec6060)}
 #expected input[aria-invalid=true]{border-color:var(--vscode-errorForeground,#ec6060)}
-body.reviewRequired :is(#continuity,#witness,#workspace,#timeline){display:none!important}
+body.reviewRequired :is(#continuity,#witness,#workspace,#timeline,#projectPanel){display:none!important}
 body.reviewRequired #proofActions{display:none}
 body.reviewRequired #cut,body.reviewRequired #account{color:var(--muted)}
 code,pre{font-family:var(--mono);overflow-wrap:anywhere;white-space:pre-wrap;unicode-bidi:plaintext}
@@ -897,6 +983,27 @@ button.primary:enabled:hover{color:var(--primary);background:color-mix(in srgb,v
 button .icon{pointer-events:none}
 #compare{margin-left:auto}
 .surface{border:1px solid var(--line);border-radius:9px;background:var(--panel);min-width:0;overflow:hidden}
+#projectPanel{margin-bottom:14px;--fail:var(--vscode-errorForeground,#ff9c97);font-variant-numeric:tabular-nums}
+:is(.vscode-light,.vscode-high-contrast-light) #projectPanel{--fail:var(--vscode-errorForeground,#a73331)}
+#projectPanel .row{padding:11px var(--pad);gap:8px;flex-wrap:wrap}
+#projectPanel .row>div{flex:1 1 245px;min-width:0;overflow-wrap:anywhere}
+#projectHeading,#projectOutcome{font:inherit;font-weight:600}
+#projectHint,#projectScope,#projectSummary,#projectStatus{color:var(--muted);font-size:.94em;overflow-wrap:anywhere}
+#projectActions{display:flex;flex-wrap:wrap;gap:7px}
+#projectActions button{flex:1 1 auto;background:var(--base);white-space:normal}
+#projectActions .icon,#projectOutcome[data-kind=good]{color:var(--accent)}
+#projectStatus[data-kind=error],#projectOutcome[data-kind=error]{color:var(--fail)}
+#projectOutcome[data-kind=review]{color:var(--amber)}
+#projectResults{border-top:1px solid var(--line);background:var(--base)}
+#projectScope{padding:0 var(--pad) 9px;unicode-bidi:plaintext}
+#projectList{margin:0;padding:0;list-style:none;max-height:clamp(140px,25vh,310px);overflow:auto;scrollbar-gutter:stable}
+#projectList:focus-visible{outline-offset:-2px}
+#projectList li{display:grid;align-items:baseline;grid-template-columns:clamp(145px,19%,240px) minmax(0,1fr);gap:3px 13px;padding:7px var(--pad);border-top:1px solid var(--line)}
+#projectList bdi{font-family:var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#projectList strong{font-weight:550;font-size:.94em;color:var(--fail)}
+#projectList :is([data-status=matched],[data-status=deleted]){color:var(--accent)}
+#projectList :is([data-status=extra],[data-status=unverified]){color:var(--amber)}
+#moreProject{margin:8px var(--pad)}
 .filters{padding:13px var(--pad)}
 .controls{gap:16px;flex-wrap:wrap}
 .field{flex:1 1 225px;gap:9px}
@@ -985,6 +1092,8 @@ article.surface:has(.codePane:not([hidden])){display:flex;flex-direction:column;
 }
 @media(max-width:680px){
   body{--pad:12px}
+  #projectActions,#projectFilter{width:100%}
+  #projectList li{grid-template-columns:minmax(0,1fr)}
   #witness{flex-wrap:wrap;gap:7px}
   #witnessInfo{flex-basis:calc(100% - 26px)}
   #witnessActions{margin-left:25px}
@@ -1087,6 +1196,29 @@ ${logo}pavua</div>
 </button>
 </div>
 <dl id="continuityRows" tabindex="0" aria-label="Verification checks" hidden></dl>
+</section>
+<section id="projectPanel" class="surface" aria-labelledby="projectHeading" hidden>
+<div class="row">
+<div>
+<h2 id="projectHeading">Compare project</h2>
+<p id="projectHint"></p>
+<p id="projectStatus" role="status" hidden></p>
+</div>
+<div id="projectActions">
+<button id="chooseFolder" aria-describedby="projectHint" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h8v3M3 19l3-8h16l-3 8H3Z"/></svg>Compare folder</button>
+<button id="chooseZip" aria-describedby="projectHint" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v4H4zM6 8v12h12V8M10 12h4"/></svg>Compare ZIP</button>
+<button id="cancelProject" hidden>Cancel</button>
+</div>
+</div>
+<div id="projectResults" hidden>
+<div class="row">
+<div role="status" aria-atomic="true"><h3 id="projectOutcome"></h3><p id="projectSummary"></p></div>
+<select id="projectFilter" aria-label="Filter project results"></select>
+</div>
+<p id="projectScope"></p>
+<ul id="projectList" tabindex="0" aria-label="Project comparison by path"></ul>
+<button id="moreProject" hidden>Show more files</button>
+</div>
 </section>
 <section class="surface" id="timeline" aria-label="Timeline">
 <div class="filters">
@@ -1462,8 +1594,7 @@ function filter(initial=false){
   indexNotes()
   drawTrack()
   const status=header.files.find(f=>f.path===file)
-  $('compare').disabled=file?status?.status!=='verified':!header.files.some(f=>f.status==='verified')
-  $('compare').title=$('compare').disabled?'A final disclosed version is required. Deleted, redacted and interrupted paths cannot be compared.':'Check a local file against final bytes at cutoff #'+header.through
+  syncComparisonControls()
   text('coverage',(status?'At cutoff · '+clean(status.status)+' · last evidence #'+status.seq+' ('+(rows[status.seq-header.first]?.source==='watch'?'Filesystem':'Editor')+'). ':'')+
     (file||$('visible').checked?'Filtered view. Switch to all records to see every gap and redaction.':'Each entry is shown as recorded. Hidden versions are never filled in.'))
   let at=initial?visible.findIndex(i=>rows[i].path):visible.indexOf(current)
@@ -1592,7 +1723,7 @@ function renderCheck(matched=[],mismatch=[],editing=false){
   text('trustText',badge+(!blocked&&matched.length?' · '+matched.length+' matched':''))
   $('trust').classList.toggle('pinned',!blocked&&status==='verified')
   $('trust').classList.toggle('failed',failed||status==='conflict')
-  $('saveReport').disabled=blocked||!header.canReport||reportBusy
+  syncComparisonControls()
   text('cut',(blocked?'Selected records':'Signature verified · records')+' #'+header.first+'–#'+header.through+' only')
   text('pinResult',failed?'Failed to match '+names(mismatch)+'. Check the expected values and the original file.':
     editing?'Enter any expected values, then check them or clear to review the file alone.':
@@ -1625,6 +1756,11 @@ for(const key of Object.keys(pinNames)){
 }
 function setup(data){
   header=data
+  clearProject()
+  $('projectPanel').hidden=false
+  text('projectHint',header.files.length
+    ? 'Check local files against record #'+header.through+', independent of timeline filters.'
+    : 'This share has no disclosed file paths to compare.')
   comparisonResult(data.comparisons)
   const local=data.portable
   timesBySeq.clear()
@@ -1673,12 +1809,110 @@ function comparisonResult(data){
     ? 'Local file mismatch · '+different+' of '+checked+' checked files differ from the signed cutoff.'
     : checked+(checked===1?' local file matches':' local files match')+' the signed cutoff.')
 }
-let reportBusy=false
+let reportBusy=false, projectBusy=false, projectRows=[], selectedRows=[], shownRows=0
+const projectLabels={
+  different:'Different',missing:'Missing',unexpected:'Present after deletion',
+  unverified:'Unverified',extra:'Extra',deleted:'Absent as recorded',matched:'Matched'
+}
+const projectOrder=Object.keys(projectLabels)
+function syncComparisonControls(){
+  const blocked=reportBusy||projectBusy||!header||document.body.classList.contains('reviewRequired')
+  $('saveReport').disabled=blocked||!header?.canReport
+  $('chooseFolder').disabled=$('chooseZip').disabled=blocked||!header?.files.length
+  const file=picker.value
+  const available=header?.files.some(f=>(!file||file===f.path)&&f.status==='verified')
+  $('compare').disabled=blocked||!available
+  $('compare').title=available?'Check a local file against final bytes at cutoff #'+header.through
+    :'A final disclosed version is required. Deleted, redacted and interrupted paths cannot be compared.'
+}
+function clearProject(){
+  projectRows=selectedRows=[]
+  shownRows=0
+  projectBusy=false
+  $('projectFilter').replaceChildren()
+  $('projectList').replaceChildren()
+  $('projectResults').hidden=$('projectStatus').hidden=$('cancelProject').hidden=$('moreProject').hidden=true
+  $('cancelProject').disabled=false
+  for(const id of ['projectSummary','projectScope','projectOutcome','projectStatus']){
+    text(id,'')
+    delete $(id).dataset.kind
+  }
+  syncComparisonControls()
+}
+function projectProgress({done,total}){
+  if(!projectBusy){
+    clearProject()
+    comparisonResult()
+    projectBusy=true
+    syncComparisonControls()
+    $('cancelProject').hidden=false
+    $('projectStatus').hidden=false
+  }
+  text('projectStatus',total?'Comparing files… '+done+' of '+total:'Checking project paths…')
+}
+function moreProjectRows(){
+  const end=Math.min(selectedRows.length,shownRows+100)
+  const fragment=document.createDocumentFragment()
+  for(;shownRows<end;shownRows++){
+    const {path,status,reason}=selectedRows[shownRows]
+    const row=document.createElement('li'),label=document.createElement('strong'),name=document.createElement('bdi')
+    label.dataset.status=status
+    label.textContent=reason==='redacted'?'Redacted':reason==='gap'?'Recording gap':projectLabels[status]
+    name.textContent=clean(path)
+    row.append(label,name)
+    fragment.append(row)
+  }
+  $('projectList').append(fragment)
+  $('moreProject').hidden=shownRows===selectedRows.length
+  text('moreProject','Show more files ('+(selectedRows.length-shownRows)+' left)')
+}
+function filterProject(){
+  const mode=$('projectFilter').value
+  selectedRows=mode==='all'?projectRows:projectRows.filter(row=>row.status===mode)
+  shownRows=0
+  $('projectList').replaceChildren()
+  moreProjectRows()
+  $('projectList').scrollTop=0
+}
+function showProject({report,extras,root}){
+  clearProject()
+  comparisonResult()
+  const {counts,files,source,outcome}=report
+  const match=outcome==='matched',mismatch=outcome==='mismatch'
+  $('projectOutcome').dataset.kind=match?'good':mismatch?'error':'review'
+  text('projectOutcome',mismatch?'Files differ from the signed cutoff':
+    match?'All disclosed final files match':
+    counts.matched?'Disclosed files match with limits':'No file bytes could be verified')
+  text('projectSummary',['matched','different','missing','extra','unverified','deleted','unexpected']
+    .filter(k=>counts[k]||k==='matched').map(k=>counts[k]+' '+projectLabels[k].toLowerCase()).join(' · '))
+  const base=source==='folder'?'Selected folder':root?'ZIP folder “'+clean(root)+'”':'ZIP root'
+  text('projectScope',base+' · Record #'+header.through+'. Checks apply only to disclosed paths.'+
+    (counts.extra?' Extra file names stay out of the saved report.':''))
+  projectRows=[...files,...extras.map(path=>({path,status:'extra'}))]
+  projectRows.sort((a,b)=>projectOrder.indexOf(a.status)-projectOrder.indexOf(b.status))
+  const select=$('projectFilter')
+  select.add(new Option('All paths ('+projectRows.length+')','all'))
+  for(const k of projectOrder)if(counts[k])select.add(new Option(projectLabels[k]+' ('+counts[k]+')',k))
+  filterProject()
+  $('projectResults').hidden=false
+}
+$('projectFilter').onchange=filterProject
+$('moreProject').onclick=moreProjectRows
+for(const [id,source] of [['chooseFolder','folder'],['chooseZip','zip']]){
+  $(id).onclick=()=>{
+    if(header&&!$(id).disabled)api.postMessage({type:'compareProject',source})
+  }
+}
+$('cancelProject').onclick=()=>{
+  if(!projectBusy||$('cancelProject').disabled)return
+  $('cancelProject').disabled=true
+  api.postMessage({type:'cancelProject'})
+}
 function reporting(busy){
   reportBusy=busy
-  $('saveReport').disabled=busy||!header?.canReport||document.body.classList.contains('reviewRequired')
+  syncComparisonControls()
   for(const field of Object.keys(pinNames))$(field+'Input').disabled=busy
-  for(const id of ['clearPins','checkPins','compare']){
+  for(const id of ['clearPins','checkPins']){
     const el=$(id)
     if(busy){el.dataset.wasDisabled=String(el.disabled);el.disabled=true}
     else if(el.dataset.wasDisabled!==undefined){el.disabled=el.dataset.wasDisabled==='true';delete el.dataset.wasDisabled}
@@ -1704,6 +1938,18 @@ $('nextNote').onclick=()=>jumpNote(nextNote)
 notePicker.onchange=()=>{if(notePicker.value!=='')jumpNote(Number(notePicker.value))}
 window.addEventListener('message',({data})=>{
   if(data?.type==='header'){setup(data);return}
+  if(!header)return
+  if(data?.type==='projectProgress'){projectProgress(data);return}
+  if(data?.type==='projectClear'){clearProject();return}
+  if(data?.type==='projectResult'){showProject(data);return}
+  if(data?.type==='projectError'){
+    clearProject()
+    comparisonResult()
+    $('projectStatus').hidden=false
+    $('projectStatus').dataset.kind='error'
+    text('projectStatus',clean(data.message))
+    return
+  }
   if(data?.type==='reportClosed'){reporting(false);return}
   if(data?.type==='comparisons'){comparisonResult(data);return}
   if(data?.type==='pinResult'){

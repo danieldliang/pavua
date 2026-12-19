@@ -23,7 +23,7 @@ for file in "$viewer" "$prefix-library.zip" "pavua-$version.vsix" "$sums"; do
     --signer-workflow "$repo/.github/workflows/candidate.yml" --deny-self-hosted-runners
 done
 printf '%s\n' \
-  'Record and replay saved changes in Delta and Zed on Windows, or capture individual edits in VS Code. Verify a shared history locally in your browser or with Node.js.' \
+  'Compare a whole project folder or ZIP against a signed history in VS Code or the browser. Filter differences, missing files and extras, then save the comparison in your verification report. All comparisons run locally.' \
   '' \
   "[Open the viewer](https://danieldliang.github.io/pavua/$tag/) · [Verification guide](https://github.com/$repo/blob/$tag/verifier/README.md) · [Source](https://github.com/$repo/tree/$tag)" \
   '' \
