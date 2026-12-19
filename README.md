@@ -1,18 +1,18 @@
-# pavua · 2.1.0
+# pavua · 2.2.0
 
 Record saved changes from Delta and Zed on Windows, or capture individual edits in VS Code. Replay a draft, compare revisions, add notes and share a signed history through a point you choose. A reviewer can check the file and replay the disclosed edits without a GitHub account or access to your repository.
 
-**[Open the viewer](https://danieldliang.github.io/pavua/)** · **[Download v2.1.0](https://github.com/danieldliang/pavua/releases/tag/v2.1.0)** · [Source](https://github.com/danieldliang/pavua/tree/v2.1.0) · [Verification specification](https://github.com/danieldliang/pavua/blob/v2.1.0/PORTABLE.md)
+**[Open the viewer](https://danieldliang.github.io/pavua/)** · **[Download v2.2.0](https://github.com/danieldliang/pavua/releases/tag/v2.2.0)** · [Source](https://github.com/danieldliang/pavua/tree/v2.2.0) · [Verification specification](https://github.com/danieldliang/pavua/blob/v2.2.0/PORTABLE.md)
 
 ## Review a shared history
 
-1. Open the [official viewer](https://danieldliang.github.io/pavua/) or use a trusted [offline HTML download](https://github.com/danieldliang/pavua/releases/download/v2.1.0/pavua-verify-2.1.0.html). To explore without a file, try the built-in demo. Scrub through synthetic edits to `sky.js`, jump to a signed note and inspect a redaction. This example uses local signatures and has no independent timestamps.
+1. Open the [official viewer](https://danieldliang.github.io/pavua/) or use a trusted [offline HTML download](https://github.com/danieldliang/pavua/releases/download/v2.2.0/pavua-verify-2.2.0.html). To explore without a file, try the built-in demo. Scrub through synthetic edits to `sky.js`, jump to a signed note and inspect a redaction. This example uses local signatures and has no independent timestamps.
 2. Select one `.pavua-share` or drop it onto the page. Verification starts automatically. Review the signed cutoff, witness times, gaps and hidden records. No passwords or verification codes are required.
 3. Filter by file, scrub through edits, jump to notes or choose **Compare revisions**. Choose **Compare folder** or **Compare ZIP** to check the submitted project in one pass. Use **Compare file** for a single path.
 
-**Viewer privacy.** The viewer processes shares and comparison files in your browser without uploading them. Opening the hosted page contacts GitHub Pages, which [logs visitor IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). You trust the code delivered by the site on that visit. For sensitive work, [verify a downloaded copy or rebuild it yourself](https://github.com/danieldliang/pavua/blob/v2.1.0/verifier/README.md#getting-a-trusted-copy), disconnect and open the local HTML file before selecting a share.
+**Viewer privacy.** The viewer processes shares and comparison files in your browser without uploading them. Opening the hosted page contacts GitHub Pages, which [logs visitor IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). You trust the code delivered by the site on that visit. For sensitive work, [verify a downloaded copy or rebuild it yourself](https://github.com/danieldliang/pavua/blob/v2.2.0/verifier/README.md#getting-a-trusted-copy), disconnect and open the local HTML file before selecting a share.
 
-pavua stands for **Provenance And Verification Using Attestations**. The recorder signs events locally. Optional GitHub and FreeTSA evidence shows that commitments existed by particular times. A valid history can be an earlier prefix. It cannot identify who typed the edits, prove human authorship or rule out other histories. The public software is available under the [Apache License 2.0](https://github.com/danieldliang/pavua/blob/v2.1.0/LICENSE).
+pavua stands for **Provenance And Verification Using Attestations**. The recorder signs events locally. Optional GitHub and FreeTSA evidence shows that commitments existed by particular times. A valid history can be an earlier prefix. It cannot identify who typed the edits, prove human authorship or rule out other histories. The public software is available under the [Apache License 2.0](https://github.com/danieldliang/pavua/blob/v2.2.0/LICENSE).
 
 ## Before recording
 
@@ -24,16 +24,16 @@ The extension for Windows includes the editor recorder, filesystem watcher, repl
 
 ## Delta and Zed on Windows
 
-1. Extract the [Node ZIP](https://github.com/danieldliang/pavua/releases/download/v2.1.0/pavua-2.1.0-library.zip) outside the project. Install Node.js 22.19 or later.
+1. Extract the [Node ZIP](https://github.com/danieldliang/pavua/releases/download/v2.2.0/pavua-2.2.0-library.zip) outside the project. Install Node.js 22.19 or later.
 2. Open **delta**, double-click **pavua.cmd** and choose the actual checkout. In an isolated Delta thread, run the launcher with a dot from that thread’s local terminal to select its checkout automatically.
 3. Click **Start recording**. Choose a file and drag the slider. **Stop** unlocks **Share** for the selected file. A recipient can use the same viewer as for VS Code.
 
-The [companion guide](https://github.com/danieldliang/pavua/blob/v2.1.0/companion/README.md) covers the optional Zed task, storage, signing keys and Delta attribution. This companion captures saved files, including changes made by agents. Its local signatures have no GitHub or FreeTSA timestamps. VS Code also records unsaved edits and supports continuous witnessing.
+The [companion guide](https://github.com/danieldliang/pavua/blob/v2.2.0/companion/README.md) covers the optional Zed task, storage, signing keys and Delta attribution. This companion captures saved files, including changes made by agents. Its local signatures have no GitHub or FreeTSA timestamps. VS Code also records unsaved edits and supports continuous witnessing.
 
 ## VS Code on Windows
 
-1. Download [pavua-2.1.0.vsix](https://github.com/danieldliang/pavua/releases/download/v2.1.0/pavua-2.1.0.vsix) or build `pavua.vsix` locally. In desktop VS Code 1.120 or later on Windows with native Node zstd support, choose **Extensions → … → Install from VSIX** and select the file. Open a trusted local project folder. Remote, WSL, container, virtual and web workspaces are unsupported.
-2. For evidence from the first edit, run **pavua: Enable Continuous Witnessing** before recording. See **GitHub checkpoints** below. Select **pavua** in the Activity Bar and click **Start recording** for the folder. The default is **Editor + filesystem**. Alternatively, open **History** and click **Record**. Recording starts locally by default. Use **Settings → GitHub and timestamps** to opt into witnessing.
+1. Download [pavua-2.2.0.vsix](https://github.com/danieldliang/pavua/releases/download/v2.2.0/pavua-2.2.0.vsix) or build `pavua.vsix` locally. In desktop VS Code 1.120 or later on Windows with native Node zstd support, choose **Extensions → … → Install from VSIX** and select the file. Open a trusted local project folder. Remote, WSL, container, virtual and web workspaces are unsupported.
+2. To collect GitHub and FreeTSA evidence from the start, [authorize witnessing](#github-checkpoints) before recording. You can authorize once for this VS Code profile or choose one project at a time. Otherwise recording stays local. Select **pavua** in the Activity Bar and click **Start recording** for the folder. The default is **Editor + filesystem**. Alternatively, open **History** and click **Record**.
 3. Create `hello.txt`, type two lines, save, then type a third line without saving. Open **History**, select the file and drag the timeline back and forth. To test filesystem capture, change a different file in the same folder with another program. Look under **Entire project** or **External**.
 4. Choose **Live** to follow new events again. Scrubbing pauses the view while recording continues. **Pause** and **Stop recording** in the sidebar control capture itself. You can browse existing history while recording is off.
 
@@ -43,7 +43,9 @@ Use **Settings → Recording sources** while stopped to switch to **Editor only*
 
 ## Upgrading from earlier versions
 
-pavua 2.1.0 opens earlier 1.x and 2.0 portable shares and checks the embedded evidence automatically. Keep the original export. The upgrade cannot fill gaps in its historical evidence.
+pavua 2.2.0 opens earlier 1.x, 2.0 and 2.1 portable shares and checks the embedded evidence automatically. Keep the original export. The upgrade cannot fill gaps in its historical evidence.
+
+**Upgrading from 2.x** keeps your existing project choices. Installing the update alone never authorizes profile-wide publication. After you authorize it, existing local projects join when recording next starts or resumes, unless you explicitly disabled witnessing for them. To keep a project local, [opt it out](#project-exceptions-and-turning-off-the-default) before its next recording session.
 
 **Before disabling version 1.x**, stop recording and save the recovery key somewhere offline. Keep the previous extension installed but disabled and preserve its profile, notes, settings, external drives and checkpoints. Install version 2, reload VS Code and choose **Restore key**. Select the original recovery file and reload when prompted. Both recovery file extensions are accepted. Do not run both extensions at once.
 
@@ -96,17 +98,17 @@ A share covers one journal, up to 100,000 signed records, 512 disclosed paths an
 
 **Choose the share file to verify it.** No codes, GitHub account, repository invitation, recovery key or live service are required. The extension, offline HTML page and open-source library use the same verification policy described in `PORTABLE.md`. They check history signatures, disclosed content, the signed selection, checkpoint links and available timestamps. A complete portable share can verify automatically.
 
-Choose the verifier independently of the submission. For a fixed copy, download the artifact, SHA-256 manifest, detached signature and public key from the [v2.1.0 release](https://github.com/danieldliang/pavua/releases/tag/v2.1.0). Confirm the release key fingerprint through a source you trust and follow the [signature and hash checks](https://github.com/danieldliang/pavua/blob/v2.1.0/verifier/README.md#getting-a-trusted-copy) before opening the artifact. Alternatively, audit and build from source.
+Choose the verifier independently of the submission. For a fixed copy, download the artifact, SHA-256 manifest, detached signature and public key from the [v2.2.0 release](https://github.com/danieldliang/pavua/releases/tag/v2.2.0). Confirm the release key fingerprint through a source you trust and follow the [signature and hash checks](https://github.com/danieldliang/pavua/blob/v2.2.0/verifier/README.md#getting-a-trusted-copy) before opening the artifact. Alternatively, audit and build from source.
 
 | Interface | How to check a `.pavua-share` |
 | --- | --- |
 | VS Code on Windows | Run **pavua: Verify Shared History**, choose the file and inspect the results. Scrub through changes and jump to shared notes. |
-| Browser | Open `pavua-verify-2.1.0.html` locally in Chrome or Edge. Select a share or drop it onto the page. The page includes replay and file comparison. |
-| Node.js | Extract [pavua-2.1.0-library.zip](https://github.com/danieldliang/pavua/releases/download/v2.1.0/pavua-2.1.0-library.zip). From the extracted project, run `node dist/pavua-verify.cjs review.pavua-share` with Node.js 22.15.0+ and the path to your file. The compiled CLI needs no package installation. |
+| Browser | Open `pavua-verify-2.2.0.html` locally in Chrome or Edge. Select a share or drop it onto the page. The page includes replay and file comparison. |
+| Node.js | Extract [pavua-2.2.0-library.zip](https://github.com/danieldliang/pavua/releases/download/v2.2.0/pavua-2.2.0-library.zip). From the extracted project, run `node dist/pavua-verify.cjs review.pavua-share` with Node.js 22.15.0+ and the path to your file. The compiled CLI needs no package installation. |
 
 ### Review and export a report
 
-A saved report is editable. Verify the original share yourself. The [library guide](https://github.com/danieldliang/pavua/blob/v2.1.0/verifier/README.md) covers release checks, the API and building without VS Code or a recording profile.
+A saved report is editable. Verify the original share yourself. The [library guide](https://github.com/danieldliang/pavua/blob/v2.2.0/verifier/README.md) covers release checks, the API and building without VS Code or a recording profile.
 
 In VS Code, you can also right-click a local share in Explorer. Select a disclosed revision and choose **Compare revisions**, then scrub to another record. **Swap sides** exchanges the reference and current snapshot. Use **Save report…** to write a new JSON file. In the browser, open or drop one share, select **Compare revisions**, move either slider and use **Download report**. Large previews can omit line highlighting. The viewer marks hidden, deleted and binary revisions explicitly.
 
@@ -134,7 +136,7 @@ Obtain expected values separately, for example from a previously registered sign
 
 **Check the submitted project.** In VS Code run **pavua: Verify Shared History** or open the share in the browser viewer. Choose **Compare folder** and select the project root, or **Compare ZIP** and select an archive. The results show exact matches, differences, missing files and unexpected files at deleted paths. Filter the list to inspect any issues. Extra files have no corresponding disclosed path. Their names stay out of the report. Hidden final edits and recording gaps can leave a path unverified. A match applies to the disclosed paths at the cutoff. It cannot establish that the author shared the entire project.
 
-Use **Compare file** for one path. An unsaved editor buffer may differ from disk. The Node.js CLI accepts `--file <recorded/path> <local-file>` once per path. The [verifier guide](https://github.com/danieldliang/pavua/blob/v2.1.0/verifier/README.md#compare-a-submitted-project) lists archive formats and limits.
+Use **Compare file** for one path. An unsaved editor buffer may differ from disk. The Node.js CLI accepts `--file <recorded/path> <local-file>` once per path. The [verifier guide](https://github.com/danieldliang/pavua/blob/v2.2.0/verifier/README.md#compare-a-submitted-project) lists archive formats and limits.
 
 ### Read the result
 
@@ -157,8 +159,21 @@ A verified result applies to the signing key and history in the file through the
 ### Enable portable witnessing
 
 1. Open a trusted local Windows project. If needed, run **pavua: Set Up GitHub Witness Repository** and choose **Private witness repository**. pavua creates a dedicated personal `pavua-witness` repository with an initial commit and [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases). If one already exists, check those settings and skip creation.
-2. Run **pavua: Enable Continuous Witnessing**. Sign in as the owner, verify the private repository name and ID, review what both providers receive, and choose **Enable for this project**. Repository setup alone leaves automatic publication off.
-3. Start recording. Open **pavua: Open Security Dashboard** to check the queue, pending proofs for each provider, last milestone and fingerprints. An existing history gets a retrospective baseline. The first timestamp applies to that baseline. It cannot establish when earlier edits occurred.
+2. Press **Ctrl+Shift+P** and choose **pavua: Authorize Default Witnessing** to authorize GitHub and FreeTSA once for this VS Code profile. For a single project, choose **pavua: Enable Continuous Witnessing** instead. Sign in as the repository owner, verify the private repository name and ID, review [what both providers receive](#publication-and-privacy) and confirm your choice. Creating the repository alone leaves automatic publication off.
+3. Start or resume recording. The profile default applies to trusted local project folders when recording begins, including automatic starts when you reopen a recorded project. Simply browsing history or verifying a share never enrolls a project. Each folder keeps its own history and witness queue.
+4. Run **pavua: Open Security Dashboard** to check the profile and project separately. **Approval needed** means projects that follow the default still record locally. **On · Inherited** means the project uses your profile authorization. **On · Project setting** means you enabled it individually.
+
+The dashboard shows the queue, pending proofs for each provider, the last milestone and fingerprints. An existing history gets a retrospective baseline. The first timestamp applies to that baseline. It cannot establish when earlier edits occurred.
+
+### Project exceptions and turning off the default
+
+- **pavua: Disable Continuous Witnessing** keeps the selected project local, even if it has never recorded. The choice survives future starts and resumes. If the project normally starts recording automatically, opt out before authorizing the profile default.
+- **pavua: Enable Continuous Witnessing** lets a project rejoin after an opt-out. You can also enable a project individually while the profile default is off.
+- **pavua: Turn Off Default Witnessing** stops witnessing for projects that inherited the default. Projects you enabled individually continue. To stop one of those, disable witnessing for that project.
+
+These actions leave local recording settings unchanged. An in-flight request may finish. Published records remain on GitHub, and pending work can retry when you re-enable witnessing. Revoke credentials separately on GitHub if needed.
+
+### GitHub permissions
 
 | Operation | Fine-grained GitHub token permissions |
 | --- | --- |
@@ -166,7 +181,7 @@ A verified result applies to the signing key and history in the file through the
 | Continuous witnessing | Restrict the owner's token to `pavua-witness`. Grant Contents write, Attestations read and Administration read. |
 | Verify a portable share | None |
 
-VS Code sign-in requests the broader [GitHub OAuth `repo` scope](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps). For continuous witnessing, pavua stores a fine-grained token in VS Code SecretStorage for the project and repository. One-time tokens are not saved. Never give reviewers your credentials. Adding a collaborator to a [private personal repository](https://docs.github.com/en/account-and-profile/reference/permission-levels-for-a-personal-account-repository) grants write access and exposes metadata across projects.
+VS Code sign-in requests the broader [GitHub OAuth `repo` scope](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps). pavua encrypts the profile and project witnessing preferences. If you use a fine-grained token for continuous witnessing, pavua saves it in VS Code SecretStorage. One-time repository setup tokens are not saved. Never give reviewers your credentials. Adding a collaborator to a [private personal repository](https://docs.github.com/en/account-and-profile/reference/permission-levels-for-a-personal-account-repository) grants write access and exposes metadata across projects.
 
 ### Publication and privacy
 
@@ -181,8 +196,6 @@ pavua requests both witnesses after about **five minutes of pending activity or 
 Local recording can continue offline. **Sync now** retries queued work. **Check latest** audits published records against the saved history. A late timestamp cannot fill a past coverage gap. **Settings** lets you reconnect or update token permissions.
 
 A conflict stops automatic publication for that history. Preserve both copies, stop recording and inspect the divergence. **Reconcile** checks the matching stopped journal against remote and queued receipts. Incompatible edits and missing confirmed records block continuation. Reconciliation records the divergence and leaves a coverage warning.
-
-**pavua: Disable Continuous Witnessing** stops new automatic requests for the project and removes the saved token. An in-flight request may finish. Previously published records remain, pending work can retry on re-enabling, and recording settings stay unchanged. Revoke credentials separately on GitHub if needed.
 
 ### Older shares and GitHub-only projects
 
@@ -260,7 +273,7 @@ pavua writes independent **local** checkpoints at startup, roughly every minute 
 
 ### Reproduce the viewer and verifier
 
-Review the [v2.1.0 source](https://github.com/danieldliang/pavua/tree/v2.1.0), lockfile, `scripts/offline.mjs`, `web/offline.*` and `src/attestRoots.ts`. Start in a clean checkout of the public repository at the release commit. Use Node.js 22.15.0+ and npm. These PowerShell commands set the 40-character source revision used by the build.
+Review the [v2.2.0 source](https://github.com/danieldliang/pavua/tree/v2.2.0), lockfile, `scripts/offline.mjs`, `web/offline.*` and `src/attestRoots.ts`. Start in a clean checkout of the public repository at the release commit. Use Node.js 22.15.0+ and npm. These PowerShell commands set the 40-character source revision used by the build.
 
 ```powershell
 $env:PAVUA_SOURCE_COMMIT = (git rev-parse HEAD).Trim()
@@ -269,9 +282,9 @@ npm.cmd run build:readers
 Get-FileHash -Algorithm SHA256 -LiteralPath .\dist\pavua-verify.html
 ```
 
-Compare the hash with the entry for `pavua-verify-2.1.0.html` in the independently authenticated manifest. Check that the source revision matches the one you reviewed. A revision label alone cannot authenticate code.
+Compare the hash with the entry for `pavua-verify-2.2.0.html` in the independently authenticated manifest. Check that the source revision matches the one you reviewed. A revision label alone cannot authenticate code.
 
-The same build produces `dist/pavua-verify.cjs`, `dist/pavua-verifier.cjs` and `dist/pavua-verifier.mjs`. Compare those files byte for byte with their counterparts in the checked library ZIP. To assemble the independent project, run `npm.cmd run build:verifier` with an empty `dist/verifier-source` or `PAVUA_SOURCE_DIR`. The [independent build guide](https://github.com/danieldliang/pavua/blob/v2.1.0/verifier/README.md#build-from-source) covers rebuilding and testing the library and viewer on Windows, macOS or Linux.
+The same build produces `dist/pavua-verify.cjs`, `dist/pavua-verifier.cjs` and `dist/pavua-verifier.mjs`. Compare those files byte for byte with their counterparts in the checked library ZIP. To assemble the independent project, run `npm.cmd run build:verifier` with an empty `dist/verifier-source` or `PAVUA_SOURCE_DIR`. The [independent build guide](https://github.com/danieldliang/pavua/blob/v2.2.0/verifier/README.md#build-from-source) covers rebuilding and testing the library and viewer on Windows, macOS or Linux.
 
 ### Build the Windows extension
 
@@ -288,4 +301,4 @@ npm.cmd run package
 
 The package command writes `pavua.vsix`. Integration tests use synthetic projects, a disposable profile and separate extensions and AppData directories. Set `PAVUA_CODE_EXE` for a custom VS Code location or `PAVUA_SOAK_SECONDS` for a longer packaged test. Optional `npm.cmd run benchmark` and `npm.cmd run benchmark:prefix` measure synthetic workloads.
 
-See the [security policy](https://github.com/danieldliang/pavua/blob/v2.1.0/SECURITY.md) to report a problem privately. Third-party license terms are listed in [THIRD_PARTY_NOTICES.txt](https://github.com/danieldliang/pavua/blob/v2.1.0/THIRD_PARTY_NOTICES.txt).
+See the [security policy](https://github.com/danieldliang/pavua/blob/v2.2.0/SECURITY.md) to report a problem privately. Third-party license terms are listed in [THIRD_PARTY_NOTICES.txt](https://github.com/danieldliang/pavua/blob/v2.2.0/THIRD_PARTY_NOTICES.txt).

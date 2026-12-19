@@ -23,7 +23,11 @@ for file in "$viewer" "$prefix-library.zip" "pavua-$version.vsix" "$sums"; do
     --signer-workflow "$repo/.github/workflows/candidate.yml" --deny-self-hosted-runners
 done
 printf '%s\n' \
-  'Compare a whole project folder or ZIP against a signed history in VS Code or the browser. Filter differences, missing files and extras, then save the comparison in your verification report. All comparisons run locally.' \
+  'In VS Code, run **pavua: Authorize Default Witnessing** once for your profile. After approval, pavua requests GitHub and FreeTSA checkpoints when recording starts or resumes in a trusted local project, including automatic starts. Browsing history alone never enrolls a project.' \
+  '' \
+  'Existing local projects join on their next recording session unless you opted out. Use **pavua: Disable Continuous Witnessing** before recording to keep a project local, or **pavua: Enable Continuous Witnessing** to rejoin. **pavua: Turn Off Default Witnessing** stops inherited witnessing while keeping projects you enabled individually.' \
+  '' \
+  "[Witnessing setup and privacy](https://github.com/$repo/blob/$tag/README.md#github-checkpoints) · [Project exceptions](https://github.com/$repo/blob/$tag/README.md#project-exceptions-and-turning-off-the-default)" \
   '' \
   "[Open the viewer](https://danieldliang.github.io/pavua/$tag/) · [Verification guide](https://github.com/$repo/blob/$tag/verifier/README.md) · [Source](https://github.com/$repo/tree/$tag)" \
   '' \

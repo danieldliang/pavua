@@ -205,8 +205,6 @@ class Capture {
       if (!(await this.saveLocation(folder, '', stamp))) return
     }
     if (this.identity(folder) !== stamp) throw Error('The project folder was replaced. Start again.')
-    await this.witness.prepare(folder, true)
-    if (this.identity(folder) !== stamp) throw Error('The project folder was replaced. Start again.')
     const s = await this.start(folder)
     try {
       await this.context.globalState.update('enabled.' + key(folder.uri), stamp)
@@ -234,7 +232,7 @@ class Capture {
       warn(folder.name + ' was replaced. Start recording explicitly to enable this folder.')
       return
     }
-    await this.start(folder)
+    await this.start(folder, false, undefined, true)
   }
   private async stopFolder(folder: v.WorkspaceFolder) {
     this.switching.delete(key(folder.uri))
@@ -870,7 +868,7 @@ class Capture {
       ?.history
   }
 
-  async start(folder?: v.WorkspaceFolder, stayLocal = false, prior?: Session) {
+  async start(folder?: v.WorkspaceFolder, stayLocal = false, prior?: Session, automatic = false) {
     assertProfile(this.context)
     if (
       !v.workspace.isTrusted ||
@@ -930,6 +928,8 @@ class Capture {
         (!prior || this.sessions.get(id) === prior) &&
         (!folder ||
           (!!v.workspace.workspaceFolders?.some((f) => key(f.uri) === id) && this.identity(folder) === stamp))
+      if (!allowed()) throw Error('Recording was stopped or the project was closed.')
+      if (folder && !prior) await this.witness.prepare(folder, true, automatic)
       if (!allowed()) throw Error('Recording was stopped or the project was closed.')
       assertProfile(this.context)
       if (folder) options.capture = this.mode(folder)
@@ -1029,11 +1029,18 @@ class Capture {
     this.render()
   }
 
-  resume(s: Session) {
+  async resume(s: Session) {
     if (!s.paused) return
-    s.paused = false
     const f = v.workspace.workspaceFolders?.find((f) => this.sessions.get(key(f.uri)) === s)
-    if (f) void this.context.globalState.update('enabled.' + key(f.uri), this.identity(f))
+    if (f) {
+      const stamp = this.identity(f)
+      if (this.identities.get(s) !== stamp) throw Error('The project folder was replaced.')
+      await this.witness.prepare(f, true)
+      if (!s.paused || this.quitting || this.sessions.get(key(f.uri)) !== s || this.identity(f) !== stamp)
+        return
+      await this.context.globalState.update('enabled.' + key(f.uri), stamp)
+    }
+    s.paused = false
     notify(s, 'resume')
     notify(s, 'gap', { reason: 'paused' })
     for (const doc of v.workspace.textDocuments)
@@ -1525,11 +1532,13 @@ class Capture {
       v.commands.registerCommand('pavua.togglePause', (uri: v.Uri) => {
         const s = this.sessions.get(key(uri))
         if (s) {
-          if (s.paused) this.resume(s)
+          if (s.paused) return this.resume(s).catch(failure)
           else this.pause(s)
         }
       })
     )
+    register('authorizeDefaultWitness', () => this.witness.profile('authorizeDefault'))
+    register('disableDefaultWitness', () => this.witness.profile('disableDefault'))
     register('witnessDashboard', async () => {
       const f = await this.selected()
       if (f) this.witness.open(f)
@@ -1550,6 +1559,8 @@ class Capture {
         [
           { label: 'More actions', description: 'Loose files, replay and diagnostics', cmd: 'advanced' },
           { label: 'GitHub and timestamps', cmd: 'witnessDashboard' },
+          { label: 'Authorize default witnessing…', cmd: 'authorizeDefaultWitness' },
+          { label: 'Turn off default witnessing…', cmd: 'disableDefaultWitness' },
           { label: 'Witness a shared history…', cmd: 'witnessShare' },
           { label: 'Recording sources', description: 'Editor and filesystem', cmd: 'captureMode' },
           { label: 'Storage and verification', cmd: 'storage' },

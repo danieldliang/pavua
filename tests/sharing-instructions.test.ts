@@ -31,11 +31,11 @@ test('every saved share offers the same recipient instructions with only the two
   assert.equal(text, copies[1])
   assert.deepEqual(text.match(/https?:\/\/\S+/g), [
     'https://danieldliang.github.io/pavua/',
-    'https://github.com/danieldliang/pavua/releases/tag/v2.1.0',
+    'https://github.com/danieldliang/pavua/releases/tag/v2.2.0',
   ])
   assert.match(text, /select the/)
   assert.match(text, /\.pavua-share/)
-  assert.match(text, /offline.*pavua-verify-2\.1\.0\.html/)
+  assert.match(text, /offline.*pavua-verify-2\.2\.0\.html/)
   assert.match(text, /trusted channel/)
   assert.doesNotMatch(text, /[a-f0-9]{64}|github_pat_|pavua-witness|file:|\\|[\u0000-\u0009\u000b-\u001f]/i)
 })

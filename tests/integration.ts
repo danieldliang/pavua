@@ -30,7 +30,7 @@ interface TestApi {
   configure(folder: v.WorkspaceFolder, base?: string, automatic?: boolean): Promise<void>
   historyList(): Promise<{ history: Pick<Session, 'options' | 'verify' | 'replay'> }[]>
   pause(s: Session): void
-  resume(s: Session): void
+  resume(s: Session): Promise<void>
   stop(s: Session, preserve?: boolean): Promise<void>
   autoStart(f: v.WorkspaceFolder): Promise<void>
 }
@@ -145,12 +145,12 @@ export async function run() {
       v.commands.executeCommand('default:type', ...args)
     )
     try {
-      api.resume(s)
+      await api.resume(s)
     } finally {
       conflict.dispose()
     }
     api.pause(s)
-    api.resume(s)
+    await api.resume(s)
     const loose = new v.WorkspaceEdit()
     loose.insert(outside.uri, new v.Position(0, 0), 'UNRELATED-SYNTHETIC')
     assert.ok(await v.workspace.applyEdit(loose))
@@ -389,7 +389,7 @@ async function storageAndEditing(api: TestApi, folder: v.WorkspaceFolder, root: 
         await editor.edit((b) => b.insert(new v.Position(0, 0), 'PAUSED-SECRET'))
         await editor.edit((b) => b.delete(new v.Range(0, 0, 0, 13)))
         await editor.edit((b) => b.insert(new v.Position(0, 3), '✔'))
-        api.resume(active)
+        await api.resume(active)
       }
       if (count % 2 === 0) assert.ok(await doc.save())
       if (count % 4 === 0) {
@@ -663,7 +663,13 @@ async function oneButton(api: TestApi, folder: v.WorkspaceFolder, root: string) 
     assert.equal(earlier.through, old.seq)
     assert.equal(prepared.journalId, earlier.journalId)
     const commands = await v.commands.getCommands()
-    for (const name of ['enableWitness', 'disableWitness', 'witnessDashboard'])
+    for (const name of [
+      'enableWitness',
+      'disableWitness',
+      'witnessDashboard',
+      'authorizeDefaultWitness',
+      'disableDefaultWitness',
+    ])
       assert.ok(commands.includes('pavua.' + name))
     const rowReceipt = JSON.parse(Buffer.from(prepared.bytes).toString('utf8')).rows.at(-1).receipt
     const marked = await tab.client.call('timeline', { pins: [rowReceipt, '0'.repeat(64)] })

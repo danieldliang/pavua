@@ -1,3 +1,13 @@
+import {
+  type Authorization,
+  activePolicy,
+  defaultToken,
+  exclude,
+  inheritPolicy,
+  initialDefaults,
+  optedOut,
+  profileFile,
+} from './witnessDefaults'
 import * as v from 'vscode'
 import { stampFreeTSA } from './timeClient'
 import { preparePortable } from './portableWriter'
@@ -19,6 +29,8 @@ import { openSecurity, type SecurityAction, type SecurityView } from './witnessD
 import type { ShareResult } from './historyEngine'
 
 type Config = {
+  optedOut?: boolean
+  inherited?: boolean
   portable?: boolean
   stamp: string
   enabled: boolean
@@ -33,6 +45,8 @@ type Host = {
   refresh: (f: v.WorkspaceFolder) => void
 }
 type Project = {
+  armed?: boolean
+  id: string
   folder: v.WorkspaceFolder
   slot: string
   config: Config
@@ -90,7 +104,16 @@ export class WitnessService {
     const config = old?.stamp === stamp ? old : { stamp, enabled: false, owner: fingerprint(), journals: [] }
     if (config.owner !== fingerprint())
       throw Error('Restore the original signing key to use this project’s witness queue.')
-    item = { folder: f, slot, config, ledgers: new Map(), delay: 0, retry: 0 }
+    item = {
+      folder: f,
+      slot,
+      id: projectId(f.uri.fsPath),
+      armed: false,
+      config,
+      ledgers: new Map(),
+      delay: 0,
+      retry: 0,
+    }
     this.projects.set(key, item)
     return item
   }
@@ -141,24 +164,79 @@ export class WitnessService {
   private tokenSlot(p: Project) {
     return p.slot + '.token.' + p.config.repo!.id
   }
+  private profileDir() {
+    const dir = path.join(this.context.globalStorageUri.fsPath, 'witness-v1', fingerprint())
+    if (v.workspace.workspaceFolders?.some((f) => f.uri.scheme === 'file' && isInside(f.uri.fsPath, dir)))
+      throw Error('Keep witness storage outside open workspaces.')
+    return dir
+  }
+  private defaults() {
+    const dir = this.profileDir()
+    return fs.existsSync(dir) ? profileFile(dir).data : initialDefaults()
+  }
+  private policy(p: Project) {
+    try {
+      return activePolicy(p.config, this.defaults(), p.id)
+    } catch {
+      return false
+    }
+  }
+  private canSend(p: Project) {
+    try {
+      return !!p.armed && !this.closing && !p.failure && this.present(p) && this.policy(p)
+    } catch {
+      return false
+    }
+  }
   private async credential(p: Project) {
-    if (p.config.method === 'token') return this.context.secrets.get(this.tokenSlot(p))
+    if (p.config.inherited) {
+      const profile = this.defaults()
+      if (!activePolicy(p.config, profile, p.id) || !profile.authorization) return
+      if (profile.authorization.method === 'token')
+        return this.context.secrets.get(defaultToken(fingerprint(), profile.authorization.repo))
+    } else if (p.config.method === 'token') return this.context.secrets.get(this.tokenSlot(p))
     const session = await v.authentication.getSession('github', ['repo'], { silent: true })
     return session?.accessToken
   }
-  private async authorize(p: Project) {
-    const choice = await v.window.showQuickPick(
-      [
-        { label: 'Sign in with VS Code', description: 'GitHub OAuth · repo scope', method: 'oauth' as const },
-        {
-          label: 'Use a fine-grained GitHub token',
-          description: 'One repository · saved in SecretStorage',
-          method: 'token' as const,
-        },
-      ],
-      { title: 'pavua · Authorize GitHub + FreeTSA witnessing', ignoreFocusOut: true }
-    )
+  private async request(p?: Project, first?: Project) {
+    const choices = [
+      { label: 'Sign in with VS Code', description: 'GitHub OAuth · repo scope', method: 'oauth' as const },
+      {
+        label: 'Use a fine-grained GitHub token',
+        description: 'One repository · saved in SecretStorage',
+        method: 'token' as const,
+      },
+      ...(first
+        ? [
+            {
+              label: 'Keep this project local',
+              description: 'Opt out for ' + first.folder.name,
+              method: 'local' as const,
+            },
+            {
+              label: 'Turn off defaults',
+              description: 'Only witness projects you enable individually',
+              method: 'off' as const,
+            },
+          ]
+        : []),
+    ]
+    const choice = await v.window.showQuickPick(choices, {
+      title: p
+        ? 'pavua · Authorize this project'
+        : 'pavua · Set up GitHub + FreeTSA once for this VS Code profile',
+      placeHolder: first
+        ? 'Authorize automatic witnessing when recording starts, or record locally.'
+        : 'Use your private pavua-witness repository.',
+      ignoreFocusOut: true,
+    })
     if (!choice) return
+    if (choice.method === 'local' || choice.method === 'off') {
+      if (!first || !this.present(first)) return
+      if (choice.method === 'local') await this.optOut(first)
+      else await this.off()
+      return
+    }
     let token: string | undefined
     if (choice.method === 'oauth') {
       try {
@@ -184,42 +262,187 @@ export class WitnessService {
     const owner = await api.signedInOwner()
     const name = getRepoName(owner.login)
     const repo = await api.resolve(name)
-    if (!repo.private || repo.ownerId !== owner.id || !validRepository(repo.fullName))
+    if (
+      !repo.private ||
+      repo.ownerId !== owner.id ||
+      repo.fullName !== name ||
+      !validRepository(repo.fullName)
+    )
       throw Error('A dedicated private pavua-witness repository is required.')
-    if (p.config.repo && !sameRepository(repo, p.config.repo))
+    const pinned = p ? p.config.repo : this.defaults().authorization?.repo
+    if (pinned && !sameRepository(repo, pinned))
       throw Error('The GitHub repository identity changed. No checkpoints sent.')
     await api.requireImmutable(repo)
-    if (!this.present(p)) return
-    const enable = 'Enable for this project'
+    if ((p && !this.present(p)) || (first && !this.present(first))) return
+    const enable = p ? 'Enable for this project' : 'Authorize defaults'
     const confirm = await v.window.showWarningMessage(
-      'Enable GitHub and FreeTSA for ' + p.folder.name + '?',
+      p
+        ? 'Enable GitHub and FreeTSA for ' + p.folder.name + '?'
+        : 'Use GitHub and FreeTSA by default in this VS Code profile?',
       {
         modal: true,
         detail: [
           'Private repository · ' + repo.fullName + ' · ID ' + repo.id,
-          'GitHub receives opaque record and note commitments, pseudonymous signing keys, record numbers, times, device signatures and session boundaries. No file contents, paths, note text or keystrokes are uploaded.',
-          'FreeTSA receives only SHA-256 commitments with random nonces. It can see your IP address and request times. It is a separate, best-effort timestamp service.',
-          'pavua requests both witnesses every five active minutes or 500 edits and at idle, note and session boundaries. Each checkpoint creates a private immutable release. Portable sharing also timestamps a signed digest of the selected export. Recipients see GitHub repository and account details.',
-          'Existing history is marked retrospective. Missed checkpoints queue locally and upload after reconnection. This preference persists until you disable it in Security.',
+          ...(!p
+            ? [
+                'Includes active recordings and future starts and resumes in trusted local project folders. This never starts recording. Projects you opted out stay local. Use Disable Continuous Witnessing to opt out before starting.',
+              ]
+            : []),
+          'GitHub receives signed commitments, public keys, record numbers, times and session boundaries. No file contents, paths, notes or keystrokes are uploaded. FreeTSA receives digests and random nonces and can see your IP address.',
+          'Checkpoints create immutable releases every five active minutes or 500 edits and at session, note and idle boundaries. Portable exports also receive timestamps. Earlier history is marked retrospective. Pending requests retry after reconnecting.',
         ].join('\n\n'),
       },
       enable
     )
-    if (confirm !== enable || !this.present(p)) return
+    if (confirm !== enable || this.closing || (p && !this.present(p)) || (first && !this.present(first)))
+      return
+    assertProfile(this.context)
+    return { method: choice.method, repo, token }
+  }
+  private async attach(p: Project, auth: Authorization, inherited: boolean) {
+    if (p.config.repo && !sameRepository(p.config.repo, auth.repo))
+      throw Error('The project is pinned to another witness repository.')
     const device = await this.device()
-    p.config = { ...p.config, enabled: false, portable: true, repo, method: choice.method }
-    if (choice.method === 'token') await this.context.secrets.store(this.tokenSlot(p), token)
-    else await this.context.secrets.delete(this.tokenSlot(p))
+    assertProfile(this.context)
+    if (!this.present(p) || this.closing) throw Error('Project identity changed.')
+    const prior = p.config
     p.device = device
-    p.config.enabled = true
+    p.config = {
+      ...prior,
+      enabled: true,
+      portable: true,
+      repo: auth.repo,
+      method: inherited ? undefined : auth.method,
+      inherited,
+      optedOut: false,
+    }
     try {
       await this.save(p)
     } catch (e) {
-      p.config.enabled = false
+      p.config = prior
       throw e
     }
+  }
+  private async authorize(p: Project, individual = false) {
+    const profile = profileFile(this.profileDir())
+    const shared = individual ? undefined : profile.data.authorization
+    const auth = shared ?? (await this.request(p))
+    if (!auth) return
+    if (p.config.repo && !sameRepository(p.config.repo, auth.repo))
+      throw Error('This project has a different witness repository.')
+    if (!shared && 'token' in auth && auth.method === 'token' && typeof auth.token === 'string')
+      await this.context.secrets.store(p.slot + '.token.' + auth.repo.id, auth.token)
+    await this.attach(p, auth, !!shared)
+    if (profile.data.excluded.includes(p.id)) profile.write(exclude(profile.data, p.id, false))
+    if (shared || auth.method === 'oauth') await this.context.secrets.delete(this.tokenSlot(p))
     return true
   }
+  private pendingAuthorization?: Promise<boolean>
+  private async authorizeProfile(first?: Project) {
+    if (this.pendingAuthorization) return this.pendingAuthorization
+    const run = async () => {
+      assertProfile(this.context)
+      const snapshot = profileFile(this.profileDir())
+      if (first && snapshot.data.mode !== 'ask') return snapshot.data.mode === 'on'
+      const auth = await this.request(undefined, first)
+      if (!auth) return false
+      const { repo, method } = auth
+      await this.device()
+      assertProfile(this.context)
+      if (this.closing || (first && !this.present(first))) return false
+      const slot = defaultToken(fingerprint(), repo)
+      if (method === 'token') await this.context.secrets.store(slot, auth.token)
+      snapshot.write({ ...snapshot.data, mode: 'on', authorization: { repo, method } })
+      if (method === 'oauth') await this.context.secrets.delete(slot)
+      void v.window.showInformationMessage(
+        'pavua · Default witnessing authorized for ' + repo.fullName + '. Opted-out projects stay local.'
+      )
+      for (const p of this.projects.values()) {
+        if (!this.present(p)) continue
+        if (this.host.current(p.folder) && !(p.config.enabled && !p.config.inherited)) {
+          try {
+            await this.enroll(p)
+            if (this.policy(p)) await this.activateProject(p)
+          } catch (e) {
+            this.fail(p, e, true)
+          }
+        }
+        this.notify(p)
+      }
+      return true
+    }
+    this.pendingAuthorization = run()
+    try {
+      return await this.pendingAuthorization
+    } finally {
+      this.pendingAuthorization = undefined
+    }
+  }
+  private async enroll(p: Project) {
+    const profile = this.defaults()
+    const auth = inheritPolicy(p.config, profile, p.id)
+    if (!auth || this.policy(p)) return
+    await this.attach(p, auth, true)
+  }
+  private async optOut(p: Project) {
+    assertProfile(this.context)
+    if (!this.present(p)) throw Error('Project identity changed.')
+    const snapshot = profileFile(this.profileDir())
+    snapshot.write(exclude(snapshot.data, p.id, true))
+    p.armed = false
+    p.config.enabled = false
+    p.config.optedOut = true
+    await this.save(p)
+    if (p.config.method === 'token' && p.config.repo) await this.context.secrets.delete(this.tokenSlot(p))
+    p.timeError = p.error = undefined
+    this.notify(p)
+  }
+  private async off() {
+    assertProfile(this.context)
+    const snapshot = profileFile(this.profileDir())
+    const auth = snapshot.data.authorization
+    snapshot.write({ ...snapshot.data, mode: 'off', authorization: undefined })
+    for (const p of this.projects.values()) {
+      if (p.config.inherited) p.armed = false
+      this.notify(p)
+    }
+    if (auth?.method === 'token') await this.context.secrets.delete(defaultToken(fingerprint(), auth.repo))
+  }
+  async profile(id: 'authorizeDefault' | 'disableDefault') {
+    assertProfile(this.context)
+    if (id === 'authorizeDefault') {
+      await this.authorizeProfile()
+      return
+    }
+    if (
+      (await v.window.showWarningMessage(
+        'Turn off default witnessing for this VS Code profile?',
+        {
+          modal: true,
+          detail:
+            'Inherited projects will record locally. Projects enabled individually keep their settings. Pending evidence stays encrypted. Requests in flight may finish.',
+        },
+        'Turn off defaults'
+      )) === 'Turn off defaults'
+    )
+      await this.off()
+  }
+  private async activateProject(p: Project) {
+    p.failure = false
+    p.error = p.timeError = undefined
+    p.retry = p.timeRetry = 0
+    p.armed = true
+    try {
+      await this.load(p)
+      await this.baseline(p)
+      this.startSync(p)
+    } catch (e) {
+      this.fail(p, e, true)
+      throw e
+    }
+    this.notify(p)
+  }
+
   private ledger(p: Project, journalId: string) {
     const known = p.ledgers.get(journalId)
     if (known && (!p.config.portable || known.portable)) return known
@@ -257,7 +480,7 @@ export class WitnessService {
     const options = session?.options ?? this.host.location(p.folder)
     if (!session && !fs.existsSync(path.join(options.directory, 'private.v1'))) return
     const r = await (session ? session.verify() : Session.inspectStore(options, false))
-    if (!r.privacy || !r.receipt || !this.present(p) || !p.config.enabled) return
+    if (!r.privacy || !r.receipt || !this.canSend(p)) return
     const l = this.ledger(p, r.privacy.journalId)
     p.currentJournal = r.privacy.journalId
     l.retrospective({ seq: r.seq, receipt: r.receipt })
@@ -267,27 +490,42 @@ export class WitnessService {
     const slot = 'history.markers.' + projectId(p.folder.uri.fsPath)
     return readMarkers(this.context.globalState.get(slot, []), slot)
   }
-  async prepare(folder: v.WorkspaceFolder, ask = false) {
+  async prepare(folder: v.WorkspaceFolder, recording = false, automatic = false) {
     try {
       const p = this.get(folder)
+      if (!this.present(p)) return
       if (
-        !p.config.enabled &&
-        ask &&
+        recording &&
         this.context.extensionMode !== v.ExtensionMode.Test &&
         !process.env.PAVUA_EXAMPLE_ROOT
       ) {
-        const saved = this.context.globalState.get<string>(p.slot)
-        if (!saved || JSON.parse(openLine(saved, p.slot, true)).stamp !== p.config.stamp) {
-          // Local by default. Publishing always requires an explicit action.
-          await this.save(p)
+        const profile = this.defaults()
+        if (!p.config.enabled && !optedOut(p.config, profile, p.id) && profile.mode === 'ask') {
+          if (automatic) {
+            // Don't delay automatic local capture for a sign-in dialog.
+            void v.window
+              .showInformationMessage(
+                'pavua · Local recording only. Authorize GitHub and FreeTSA once to witness recordings by default.',
+                'Authorize defaults'
+              )
+              .then((answer) => {
+                if (answer === 'Authorize defaults' && this.present(p) && !this.closing)
+                  void this.profile('authorizeDefault').catch((e) => this.fail(p, e))
+              })
+          } else await this.authorizeProfile(p)
         }
+        if (this.present(p)) await this.enroll(p)
       }
-      // Restore the retained local queue and receipts even when publication
-      // is disabled. startSync uses a separate explicit opt-in guard.
+      if (!this.present(p) || this.closing) return
+      if (recording) p.armed = true
+      // Passive opening restores cached proofs but must not retry publication.
       if (!p.config.enabled && !p.config.journals.length) return
       await this.load(p)
       this.notify(p)
-      this.startSync(p)
+      if (recording && this.policy(p)) {
+        if (this.host.current(p.folder)) await this.baseline(p)
+        this.startSync(p)
+      }
     } catch (e) {
       const p = this.projects.get(this.key(folder))
       if (p) this.fail(p, e, true)
@@ -298,7 +536,7 @@ export class WitnessService {
   }
   accept(folder: v.WorkspaceFolder, update: WitnessFeed) {
     const p = this.projects.get(this.key(folder))
-    if (!p?.config.enabled || p.failure) return
+    if (!p || !this.canSend(p)) return
     try {
       const ledger = this.ledger(p, update.journalId)
       p.currentJournal = update.journalId
@@ -315,7 +553,8 @@ export class WitnessService {
   }
   notes(folder: v.WorkspaceFolder, markers: Marker[]) {
     const p = this.projects.get(this.key(folder))
-    if (!p?.config.enabled || p.failure) return
+    if (!p || !this.policy(p) || p.failure) return
+    p.armed = true
     try {
       const ledger = p.currentJournal
         ? p.ledgers.get(p.currentJournal)
@@ -330,7 +569,8 @@ export class WitnessService {
   }
   share(folder: v.WorkspaceFolder, result: ShareResult): string {
     const p = this.projects.get(this.key(folder))
-    if (!p?.config.enabled) return ''
+    if (!p || !this.policy(p)) return ''
+    p.armed = true
     try {
       if (p.failure) throw Error()
       const ledger = p.ledgers.get(result.journalId)
@@ -348,7 +588,7 @@ export class WitnessService {
   portableMode(folder: v.WorkspaceFolder, id: string) {
     const p = this.projects.get(this.key(folder))
     if (!p?.config.portable || !p.config.repo || !p.ledgers.get(id)?.portable) return
-    return p.config.enabled ? ('online' as const) : ('cached' as const)
+    return this.policy(p) ? ('online' as const) : ('cached' as const)
   }
   async packageShare(
     folder: v.WorkspaceFolder,
@@ -370,12 +610,13 @@ export class WitnessService {
         p.config.repo !== repo ||
         !p.config.portable ||
         result.fingerprint !== fingerprint() ||
-        (mode === 'online' && !p.config.enabled)
+        (mode === 'online' && !this.policy(p))
       )
         throw Error('Witness settings or identity changed. Reopen the export preview.')
     }
     valid()
     if (!ledger || !repo) throw Error('No portable history for this journal.')
+    if (mode === 'online') p.armed = true
     const online = mode === 'online' && !ledger.state.conflict
     if (online) {
       ledger.freeze(result.through)
@@ -406,11 +647,7 @@ export class WitnessService {
     const run = async () => {
       // Coalesce requests already in flight. A new export may have arrived
       // after either provider took its snapshot of pending requests.
-      for (
-        let i = 0;
-        i < 3 && pending() && !p.failure && !this.closing && p.config.enabled && !ledger.state.conflict;
-        i++
-      ) {
+      for (let i = 0; i < 3 && pending() && this.canSend(p) && !ledger.state.conflict; i++) {
         this.startSync(p)
         if (!p.task && !p.timing) break
         await Promise.allSettled([p.task, p.timing])
@@ -433,16 +670,14 @@ export class WitnessService {
       !p.config.portable ||
       p.timing ||
       this.closing ||
-      !p.config.enabled ||
-      p.failure ||
+      !this.canSend(p) ||
       !p.device ||
       (!force && Date.now() < (p.timeRetry ?? 0))
     )
       return
     const streams = [...p.ledgers.values()].filter((l) => l.providers.tsa && !l.state.conflict)
     if (!streams.length) return
-    const active = () =>
-      !this.closing && !p.failure && p.config.enabled && !!p.config.portable && this.present(p)
+    const active = () => this.canSend(p) && !!p.config.portable
     const run = async () => {
       assertProfile(this.context)
       for (const stream of streams) await stream.receiveTimes(stampFreeTSA, active)
@@ -473,9 +708,9 @@ export class WitnessService {
   private pulse() {
     if (this.closing) return
     for (const p of this.projects.values()) {
-      if (!p.config.enabled || p.failure || !p.device) continue
+      if (!p.armed || !p.config.enabled || p.failure || !p.device) continue
       try {
-        if (!this.present(p)) continue
+        if (!this.canSend(p)) continue
         for (const l of p.ledgers.values()) l.tick()
         this.startSync(p)
       } catch (e) {
@@ -486,7 +721,7 @@ export class WitnessService {
   private startSync(p: Project, mode: 'auto' | 'check' | 'reconcile' | 'sync' = 'auto') {
     this.startTimes(p, mode !== 'auto')
     if (p.task) return p.task
-    if (!p.config.enabled || !p.device || p.failure) return
+    if (!p.device || !this.canSend(p)) return
     const streams = [...p.ledgers.values()]
     if (
       mode === 'auto' &&
@@ -494,7 +729,7 @@ export class WitnessService {
     )
       return
     if (!streams.length) return
-    const valid = () => !this.closing && !p.failure && p.config.enabled && this.present(p)
+    const valid = () => this.canSend(p)
     const run = async () => {
       if (!valid()) return
       assertProfile(this.context)
@@ -569,7 +804,7 @@ export class WitnessService {
     return items
   }
   private state(p: Project): SecurityView['state'] {
-    if (!p.config.enabled) return 'off'
+    if (!this.policy(p)) return 'off'
     if (p.failure) return 'failed'
     const ledgers = [...p.ledgers.values()]
     if (ledgers.some((l) => l.state.conflict)) return 'conflict'
@@ -599,9 +834,14 @@ export class WitnessService {
       )
     const count = lists.reduce((n, l) => n + l.queued, 0)
     const state = this.state(p)
+    const profile = this.defaults()
     return {
       state,
-      enabled: p.config.enabled,
+      enabled: this.policy(p),
+      inherited: !!p.config.inherited,
+      defaultAuthorized: profile.mode === 'on',
+      defaultsOff: profile.mode === 'off',
+      optedOut: optedOut(p.config, profile, p.id),
       portable: !!p.config.portable,
       awaitingGitHub: lists.reduce((n, l) => n + l.providers.github, 0),
       awaitingTSA: lists.reduce((n, l) => n + l.providers.tsa, 0),
@@ -625,7 +865,7 @@ export class WitnessService {
         [p.error, p.timeError].filter(Boolean).join(' · ') ||
         (p.task || p.timing
           ? 'Collecting witness evidence…'
-          : p.config.enabled
+          : this.policy(p)
             ? p.config.portable
               ? 'GitHub and FreeTSA proofs are archived locally. Recording continues offline.'
               : 'GitHub only. Open Settings to add FreeTSA and portable evidence.'
@@ -650,7 +890,7 @@ export class WitnessService {
   }
   private notify(p: Project) {
     if (this.closing) return
-    const projects = [...this.projects.values()].filter((item) => item.config.enabled)
+    const projects = [...this.projects.values()].filter((item) => this.policy(item))
     if (!projects.length) this.bar.hide()
     else {
       const states = projects.map((it) => this.state(it))
@@ -705,8 +945,8 @@ export class WitnessService {
       }
       return
     }
+    if (id === 'authorizeDefault' || id === 'disableDefault') return this.profile(id)
     if (id === 'disable') {
-      if (!p.config.enabled) return
       if (
         (await v.window.showWarningMessage(
           'Disable external witnessing for ' + folder.name + '?',
@@ -719,33 +959,17 @@ export class WitnessService {
         )) !== 'Disable witnessing'
       )
         return
-      p.config.enabled = false
-      await this.save(p)
-      if (p.config.method === 'token') await this.context.secrets.delete(this.tokenSlot(p))
-      p.timeError = p.error = undefined
-      this.notify(p)
+      await this.optOut(p)
       return
     }
     if (id === 'enable' || id === 'settings') {
       await Promise.allSettled([p.task, p.timing])
-      if (!(await this.authorize(p))) return
-      p.failure = false
-      p.error = undefined
-      p.retry = 0
-      p.timeRetry = 0
-      p.timeError = undefined
-      try {
-        await this.load(p)
-        await this.baseline(p)
-        this.startSync(p)
-      } catch (e) {
-        this.fail(p, e, true)
-        throw e
-      }
-      this.notify(p)
+      if (!(await this.authorize(p, id === 'settings'))) return
+      await this.activateProject(p)
       return
     }
-    if (!p.config.enabled) return
+    if (!this.policy(p)) return
+    p.armed = true
     if (p.failure) throw Error('Reopen this project to reload the encrypted queue.')
     if (p.task) await p.task
     if (id === 'reconcile') {

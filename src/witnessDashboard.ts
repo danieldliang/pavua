@@ -3,9 +3,21 @@ import { randomBytes } from 'node:crypto'
 import * as v from 'vscode'
 
 export type SecurityAction =
-  'enable' | 'disable' | 'sync' | 'reconcile' | 'check' | 'settings' | 'copyReceipt'
+  | 'enable'
+  | 'disable'
+  | 'authorizeDefault'
+  | 'disableDefault'
+  | 'sync'
+  | 'reconcile'
+  | 'check'
+  | 'settings'
+  | 'copyReceipt'
 export type SecurityView = {
   state: 'off' | 'connected' | 'pending' | 'offline' | 'conflict' | 'failed'
+  defaultAuthorized?: boolean
+  defaultsOff?: boolean
+  optedOut?: boolean
+  inherited?: boolean
   canCopyReceipt?: boolean
   portable?: boolean
   awaitingGitHub?: number
@@ -44,9 +56,14 @@ const local = (folder: v.WorkspaceFolder) =>
   !!v.workspace.workspaceFolders?.some((f) => f.uri.toString() === folder.uri.toString())
 
 function available(s: SecurityView): SecurityAction[] {
-  const ids: SecurityAction[] = s.canCopyReceipt === true ? ['copyReceipt'] : []
+  // A project can opt out before its first recording, including while the
+  // profile is off or awaiting authorization. Reauthorization rotates access.
+  const ids: SecurityAction[] = ['authorizeDefault']
+  if (!s.defaultsOff) ids.push('disableDefault')
+  if (s.canCopyReceipt === true) ids.push('copyReceipt')
+  if (s.enabled || !s.optedOut) ids.push('disable')
   if (!s.enabled) return [...ids, 'enable']
-  ids.push('settings', 'disable')
+  ids.push('settings')
   if (s.state === 'failed') return ids
   if (s.state === 'conflict') return s.recording ? ids : [...ids, 'reconcile']
   return [...ids, 'check', 'sync']
@@ -57,6 +74,10 @@ function available(s: SecurityView): SecurityAction[] {
 function present(s: SecurityView): SecurityView {
   const {
     state,
+    defaultAuthorized,
+    defaultsOff,
+    optedOut,
+    inherited,
     canCopyReceipt,
     portable,
     awaitingGitHub,
@@ -81,6 +102,10 @@ function present(s: SecurityView): SecurityView {
   } = s
   return {
     state,
+    defaultAuthorized,
+    defaultsOff,
+    optedOut,
+    inherited,
     canCopyReceipt,
     portable,
     awaitingGitHub,
@@ -337,7 +362,18 @@ details[open] summary::after{transform:rotate(90deg)}
 .keys code{display:block;font-family:var(--mono);font-size:.93em;color:var(--ink);user-select:all;background:var(--bg);border:1px solid var(--line);padding:6px 8px;border-radius:5px;line-height:1.6}
 .keys dt{margin-bottom:4px}
 #copyReceipt{margin-top:14px}
-#disable{margin-top:14px;font-size:.94em;color:var(--quiet);background:var(--bg)}
+#policy{margin-bottom:18px}
+#policy>div{display:flex;align-items:center;gap:12px 20px;padding:13px 18px;flex-wrap:wrap}
+#policy>div+div{border-top:1px solid var(--line)}
+#policy h2{flex-wrap:wrap;gap:4px 8px}
+#policy .description{flex:1 1 340px;min-width:0}
+#policy p{font-size:.95em;margin-top:4px}
+#policy .mode{font-size:.87em;font-weight:550;border-radius:5px;background:var(--bg);padding:2px 7px;color:var(--quiet)}
+#policy .mode[data-tone=on]{color:var(--accent)}
+#policy .mode[data-tone=pending]{color:var(--warning)}
+#policy button:not(.main){background:var(--bg)}
+#policy .tools{min-width:0}
+#policy button{white-space:normal;max-width:100%}
 #empty{padding:24px 17px}
 ol{margin:0;padding:0;list-style:none;max-height:375px;overflow:auto}
 li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;padding:11px 16px;align-items:center}
@@ -371,6 +407,9 @@ footer svg{color:var(--quiet);align-self:flex-start;margin-top:2px}
   header{gap:10px;margin-bottom:12px}
   h1{font-size:1.7em}
   .inside,.sectionHead,.body{padding:12px}
+  #policy>div{gap:10px;padding:12px}
+  #policy .tools{width:100%}
+  #policy button{flex:auto}
   .metrics div{padding-inline:9px}
   .metrics dt{font-size:.9em}
   .metrics dd{font-size:1.45em}
@@ -399,9 +438,7 @@ footer svg{color:var(--quiet);align-self:flex-start;margin-top:2px}
 <div class="title">
   <h1>Security</h1>
   <div class="tools">
-    <button id="settings" hidden>${icon('gear')}Settings</button>
     <button id="check" hidden>${icon('shield')}Check latest</button>
-    <button id="enable" hidden class="main">Enable witnessing</button>
     <button id="sync" hidden class="main">${icon('sync')}<span id="syncLabel">Sync now</span></button>
     <button id="reconcile" hidden class="main">${icon('fork')}Reconcile</button>
   </div>
@@ -420,6 +457,29 @@ footer svg{color:var(--quiet);align-self:flex-start;margin-top:2px}
       <div><dt>Queued locally</dt><dd id="queued"></dd></div>
     </dl>
   </div>
+  <section id="policy" aria-label="Continuous witnessing preferences">
+    <div>
+      <div class="description">
+        <h2>${icon('folder')}This project <span class="mode" id="projectMode"></span></h2>
+        <p id="projectHelp"></p>
+      </div>
+      <div class="tools" role="group" aria-label="Project witnessing">
+        <button id="enable" hidden class="main" aria-describedby="projectHelp">Enable for this project</button>
+        <button id="settings" hidden aria-describedby="projectHelp">${icon('gear')}Project settings</button>
+        <button id="disable" hidden aria-describedby="projectHelp">Opt out for this project</button>
+      </div>
+    </div>
+    <div>
+      <div class="description">
+        <h2>${icon('device')}VS Code profile <span class="mode" id="profileMode"></span></h2>
+        <p id="profileHelp"></p>
+      </div>
+      <div class="tools" role="group" aria-label="Profile witnessing default">
+        <button id="authorizeDefault" hidden aria-describedby="profileHelp">Authorize profile</button>
+        <button id="disableDefault" hidden aria-describedby="profileHelp">Turn off default</button>
+      </div>
+    </div>
+  </section>
   <div class="columns">
     <section>
       <div class="sectionHead"><h2>${icon('lane')}Recent checkpoints</h2><span class="sub" id="timezone"></span></div>
@@ -455,7 +515,6 @@ footer svg{color:var(--quiet);align-self:flex-start;margin-top:2px}
               <div><dt>Device</dt><dd><code dir="ltr" id="device"></code></dd></div>
             </dl>
           </details>
-          <button id="disable" hidden>Disable witnessing</button>
         </div>
       </section>
     </div>
@@ -473,14 +532,45 @@ const text=(id,value)=>{
 const clean=value=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' '):''
 const count=n=>Number.isSafeInteger(n)&&n>=0?n.toLocaleString():'—'
 const states={
-  off:['Witnessing is off','Enable it for this project to publish signed checkpoints to GitHub. Your files and note text stay local.'],
+  off:['Local only','Continuous witnessing is off for this project. Local recording works independently.'],
   connected:['GitHub witnessing on','pavua sends signed commitments to GitHub. Check the continuity result separately.'],
   pending:['Checkpoints pending','Local recording can continue while pavua sends the remaining checkpoints.'],
   offline:['Witness needs attention','Queued checkpoints stay encrypted locally. They will be marked delayed when GitHub reconnects.'],
   conflict:['Conflicting histories','Review both histories before choosing how to continue.'],
   failed:['Check the witness','pavua could not confirm the latest checkpoint. Review the connection and history.']
 }
-const progress={copyReceipt:'Copying export receipt…',enable:'Enabling witnessing…',disable:'Disabling witnessing…',sync:'Syncing checkpoints…',reconcile:'Reviewing conflicting histories…',check:'Checking history…',settings:'Opening settings…'}
+const progress={
+  authorizeDefault:'Configuring profile authorization…',disableDefault:'Turning off the profile default…',
+  copyReceipt:'Copying export receipt…',enable:'Enabling witnessing for this project…',disable:'Opting this project out…',
+  sync:'Syncing checkpoints…',reconcile:'Reviewing conflicting histories…',check:'Checking history…',settings:'Opening project settings…'
+}
+function policy(s){
+  const authorized=!!s.defaultAuthorized,off=!!s.defaultsOff
+  text('profileMode',off?(authorized?'Default off · Authorized':'Default off · Not authorized')
+    :authorized?'Default on · Authorized':'Default on · Approval needed')
+  $('profileMode').dataset.tone=off?'off':authorized?'on':'pending'
+  text('authorizeDefault',off?'Set up profile default':authorized?'Reauthorize profile':'Authorize profile')
+  text('profileHelp',off?'Projects without their own setting record locally. Project-specific choices still apply.'
+    :authorized?'Trusted local projects use GitHub and FreeTSA by default unless you choose otherwise for a project.'
+    :'Authorize once to use GitHub and FreeTSA in trusted local projects. Until then, projects without their own setting stay local.')
+  let mode,help
+  if(s.enabled){
+    mode=s.inherited?'On · Inherited':'On · Project setting'
+    help=s.inherited?'This project follows the profile default. Opt out to keep future recording local.'
+      :'This project uses its own witnessing settings, independently of the profile default.'
+  }else if(s.optedOut){
+    mode='Local only · Opted out'
+    help='This choice overrides the profile default. Enable witnessing here to send checkpoints for this project.'
+  }else{
+    mode='Local only · Follows profile'
+    help=off?'The profile default is off. Enable witnessing here or opt out before the default changes.'
+      :authorized?'Witnessing is not active yet. Opt out before recording to keep this project local.'
+      :'The profile needs approval. Opt out now to keep this project local even after approval.'
+  }
+  text('projectMode',mode)
+  $('projectMode').dataset.tone=s.enabled?'on':'off'
+  text('projectHelp',help)
+}
 const labels={anchored:'Milestone',commit:'Commit',pending:'Queued',delayed:'Delayed',conflict:'Conflict'}
 const day=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'})
 const clock=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'})
@@ -524,7 +614,7 @@ function historyRows(points,enabled) {
   }
   list.replaceChildren(fragment)
   $('empty').hidden=!!list.childElementCount
-  text('empty',enabled?'No checkpoints to show yet. A checkpoint will appear here after recording begins.':'No checkpoints to show. Enable witnessing to keep a linked record of future changes.')
+  text('empty',enabled?'No checkpoints to show yet. A checkpoint will appear here after recording begins.':'No checkpoints to show. Local recording can continue without external timestamps.')
   $('timezone').hidden=!list.childElementCount
 }
 for(const id of Object.keys(progress)){
@@ -550,12 +640,13 @@ window.addEventListener('message',({data})=>{
   if(!s)return
   text('project',clean(data.folder))
   $('project').title=clean(data.folder)
+  policy(s)
   const state=Object.hasOwn(states,s.state)?s.state:'failed'
   $('summary').dataset.state=state
   const pair=states[state]
   text('state',state==='connected'&&s.portable?'GitHub + FreeTSA active':pair[0])
-  text('providers',s.portable?'GitHub + FreeTSA':s.enabled?'GitHub only':'Off')
-  $('awaiting').hidden=!s.portable
+  text('providers',!s.enabled?'Off':s.portable?'GitHub + FreeTSA':'GitHub only')
+  $('awaiting').hidden=!s.portable||!s.enabled
   text('evidence','GitHub '+count(s.awaitingGitHub)+' · FreeTSA '+count(s.awaitingTSA))
   const guide=state==='conflict'&&s.recording?' Stop recording before reconciling.':state==='failed'?' Reopen the project to reload the encrypted queue.':''
   text('detail',(clean(s.detail)||pair[1])+guide)

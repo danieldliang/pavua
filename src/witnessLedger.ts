@@ -89,7 +89,7 @@ function published(doc: string, w?: GitHubWitness): Published {
 
 // Exclusive compare-and-replace. A competing VS Code window cannot silently
 // overwrite a queued branch. Fail closed on stale state or an invalid seal.
-export class EncryptedFile {
+export class EncryptedFile<T = State> {
   private revision?: string
   private file: string
   private domain: string
@@ -108,12 +108,12 @@ export class EncryptedFile {
       throw Error('Witness queue exceeds its storage limit.')
     return fs.readFileSync(this.file)
   }
-  load(): State | undefined {
+  load(): T | undefined {
     const data = this.bytes()
     this.revision = data && digest(data)
     return data ? JSON.parse(unseal(data, this.domain, true).toString('utf8')) : undefined
   }
-  store(state: State) {
+  store(state: T) {
     const file = this.file + '.lock'
     const lock = acquire(file)
     try {

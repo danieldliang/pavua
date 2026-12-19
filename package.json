@@ -7,7 +7,7 @@
     "theme": "dark"
   },
   "description": "Provenance And Verification Using Attestations. Record and replay edits. Share signed history with offline GitHub and FreeTSA verification.",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "publisher": "pavua",
   "license": "Apache-2.0",
@@ -123,6 +123,16 @@
         "command": "pavua.witnessDashboard",
         "category": "pavua",
         "title": "Open Security Dashboard"
+      },
+      {
+        "command": "pavua.authorizeDefaultWitness",
+        "category": "pavua",
+        "title": "Authorize Default Witnessing"
+      },
+      {
+        "command": "pavua.disableDefaultWitness",
+        "category": "pavua",
+        "title": "Turn Off Default Witnessing"
       },
       {
         "command": "pavua.enableWitness",
