@@ -1,6 +1,6 @@
 # Releasing pavua
 
-The public project has four downloadable products. Each release ships the Windows VSIX, the Delta companion ZIP, the standalone HTML reader and the verifier library ZIP. The ZIP includes Node and browser modules, the Node CLI, source, licenses and synthetic test vectors. The detached signature, checksum manifest and public key are verification metadata.
+The public project has three downloadable products. Each release ships the Windows VSIX, the standalone HTML reader and the verifier library ZIP. The ZIP includes the optional Delta companion in its own folder, Node and browser modules, the Node CLI, source, licenses and synthetic test vectors. The detached signature, checksum manifest and public key are verification metadata.
 
 The three workflows run by explicit dispatch on main. A push, pull request or new tag does not publish software. Keep repository-wide immutable releases enabled and configure Pages to use GitHub Actions. Keep private signing material, history stores, real witness receipts and recovery keys outside the checkout.
 
@@ -32,7 +32,7 @@ Use the [independent build guide](verifier/README.md) for browser checks and opt
 
 ## 2. Approve a candidate
 
-Download the candidate artifact from the successful run into an empty directory. Inspect the exact commit and compare the HTML and archive contents against the local build, including the embedded source commit, dependencies and all packaged files. Review the four manifest lines. Check each digest and verify the builder's identity with GitHub CLI, for example
+Download the candidate artifact from the successful run into an empty directory. Inspect the exact commit and compare the HTML and archive contents against the local build, including the embedded source commit, dependencies and all packaged files. Review the three manifest lines. Check each digest and verify the builder's identity with GitHub CLI, for example
 
 ```text
 gh attestation verify pavua-verify-2.0.0.html -R danieldliang/pavua --source-digest COMMIT_SHA --signer-workflow danieldliang/pavua/.github/workflows/candidate.yml --deny-self-hosted-runners

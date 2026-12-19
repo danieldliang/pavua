@@ -1,4 +1,4 @@
-"""Assemble pavua's four unsigned artifacts and their checksum manifest."""
+"""Assemble pavua's three unsigned artifacts and their checksum manifest."""
 import argparse
 import hashlib
 import json
@@ -73,6 +73,14 @@ if any(args.output.iterdir()):
     raise ValueError('Choose an empty release folder')
 save(f'pavua-{version}.vsix', read(vsix))
 save(f'pavua-verify-{version}.html', page)
+# Keep the optional Windows recorder separate from verifier code. Neither
+# verification nor the independent verifier build requires this folder.
+library['delta/pavua.cmd'] = read(root / 'companion/pavua.cmd').replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+library['delta/pavua.cjs'] = read(root / 'dist/companion.js')
+for name in ['README.md', 'zed-task.json']:
+    library['delta/' + name] = read(root / 'companion' / name)
+for name in ['worker.js', 'diskWorker.js', 'index.html', 'control.js', 'control.css', 'pavua.svg']:
+    library['delta/' + name] = read(root / 'dist' / name)
 archive = args.output / (prefix + '-library.zip')
 with zipfile.ZipFile(archive, 'x') as package:
     for name, data in sorted(library.items()):
@@ -83,24 +91,8 @@ with zipfile.ZipFile(archive, 'x') as package:
 with zipfile.ZipFile(archive) as package:
     if package.testzip() or any(package.read(n) != b for n, b in library.items()):
         raise ValueError('Library archive differs from input')
-companion = {
-    'pavua.cmd': read(root / 'companion/pavua.cmd').replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'),
-    'pavua.cjs': read(root / 'dist/companion.js'),
-    'README.md': read(root / 'companion/README.md'),
-    'zed-task.json': read(root / 'companion/zed-task.json'),
-    'LICENSE': read(root / 'LICENSE'),
-    'THIRD_PARTY_NOTICES.txt': read(root / 'THIRD_PARTY_NOTICES.txt'),
-}
-for name in ['worker.js','diskWorker.js','index.html','control.js','control.css','pavua.svg']:
-    companion[name] = read(root / 'dist' / name)
-with zipfile.ZipFile(args.output / (prefix + '-delta.zip'), 'x') as package:
-    for name, data in sorted(companion.items()):
-        entry = zipfile.ZipInfo(name)
-        entry.create_system = 3
-        entry.external_attr = 0o100644 << 16
-        package.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
 files = sorted(args.output.iterdir())
-if len(files) != 4:
+if len(files) != 3:
     raise ValueError('Unexpected release contents')
 manifest = ''.join(f'{hashlib.sha256(read(p)).hexdigest()}  {p.name}\n' for p in files)
 save(prefix + '-SHA256SUMS.txt', manifest.encode('ascii'))

@@ -2,7 +2,7 @@
 
 ## Start
 
-Extract the ZIP outside the checkout. Install [Node.js](https://nodejs.org/) 22.19 or later on Windows. With the standard Node installation, double-click **pavua.cmd**, select your checkout and click **Start recording**. The controls open in a local browser tab. Keep the terminal open. If your device has less than 2 GiB free, select a history folder on another drive when prompted.
+Extract the Node ZIP outside the checkout and open the **delta** folder. The examples assume you put that folder at **D:\Tools\pavua**. Install [Node.js](https://nodejs.org/) 22.19 or later on Windows. With the standard Node installation, double-click **pavua.cmd**, select your checkout and click **Start recording**. The controls open in a local browser tab. Keep the terminal open. If your device has less than 2 GiB free, select a history folder on another drive when prompted.
 
 [Delta uses an isolated checkout by default](https://delta.dev/docs/concepts/core-concepts). Open a terminal in the thread with **!**, select the right project and run the following from its local checkout. Replace the installation path with your own.
 

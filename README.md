@@ -24,8 +24,8 @@ The extension for Windows includes the editor recorder, filesystem watcher, repl
 
 ## Delta and Zed on Windows
 
-1. Extract the [Delta companion](https://github.com/danieldliang/pavua/releases/download/v2.0.0/pavua-2.0.0-delta.zip) outside the project. Install Node.js 22.19 or later.
-2. Double-click **pavua.cmd** and choose the actual checkout. In an isolated Delta thread, run the launcher with a dot from that thread’s local terminal to select its checkout automatically.
+1. Extract the [Node ZIP](https://github.com/danieldliang/pavua/releases/download/v2.0.0/pavua-2.0.0-library.zip) outside the project. Install Node.js 22.19 or later.
+2. Open **delta**, double-click **pavua.cmd** and choose the actual checkout. In an isolated Delta thread, run the launcher with a dot from that thread’s local terminal to select its checkout automatically.
 3. Click **Start recording**. Choose a file and drag the slider. **Stop** unlocks **Share** for the selected file. A recipient can use the same viewer as for VS Code.
 
 The [companion guide](https://github.com/danieldliang/pavua/blob/v2.0.0/companion/README.md) covers the optional Zed task, storage, signing keys and Delta attribution. This companion captures saved files, including changes made by agents. Its local signatures have no GitHub or FreeTSA timestamps. VS Code also records unsaved edits and supports continuous witnessing.

@@ -4,6 +4,8 @@ Check one `.pavua-share` locally. The [Apache-2.0](https://github.com/danieldlia
 
 For visual review, open the [official viewer](https://danieldliang.github.io/pavua/) and try the built-in demo. It uses synthetic edits with local signatures and no independent timestamps. The page checks shares, optional expected values and comparison files in the browser. The viewer does not upload them. Opening the hosted page contacts GitHub Pages, which [logs visitor IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). Using the hosted viewer requires trusting the code served on that visit. For sensitive review, authenticate a fixed HTML file or rebuild it from reviewed source, disconnect and open the local file before selecting any evidence.
 
+The release ZIP also includes an optional Windows recorder for [Delta and Zed](https://github.com/danieldliang/pavua/blob/v2.0.0/companion/README.md) under **delta**. To record, double-click **delta/pavua.cmd**. The viewer and CLI run independently of this folder.
+
 ## Getting a trusted copy
 
 Choose a verifier independently of the person supplying the history. Treat the submission as data. Never run code from a submitted snapshot or rely solely on a report accompanying a share.
