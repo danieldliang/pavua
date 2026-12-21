@@ -7,7 +7,7 @@
     "theme": "dark"
   },
   "description": "Provenance And Versioning Using Attestations. Record and replay edits. Share signed history with offline GitHub and FreeTSA verification.",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "private": true,
   "publisher": "pavua",
   "license": "Apache-2.0",
@@ -528,6 +528,10 @@
         },
         {
           "command": "pavua.witnessShare",
+          "when": "false"
+        },
+        {
+          "command": "pavua.verifyShare",
           "when": "false"
         }
       ],

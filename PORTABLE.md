@@ -1,6 +1,6 @@
-# pavua 2.2.1 · portable evidence and offline verification
+# pavua 2.2.2 · portable evidence and offline verification
 
-An independent reader can verify one plaintext `.pavua-share` without the author's software, private keys, project, GitHub access or a network connection. The wire format remains `pavua-portable-v1`. See the [verifier guide](https://github.com/danieldliang/pavua/blob/v2.2.1/verifier/README.md) for download, build and audit instructions. This document defines the evidence, byte encodings and acceptance rules for an implementation.
+An independent reader can verify one plaintext `.pavua-share` without the author's software, private keys, project, GitHub access or a network connection. The wire format remains `pavua-portable-v1`. See the [verifier guide](https://github.com/danieldliang/pavua/blob/v2.2.2/verifier/README.md) for download, build and audit instructions. This document defines the evidence, byte encodings and acceptance rules for an implementation.
 
 ## What the result covers
 
@@ -10,7 +10,7 @@ The claim ends at the selected record. A history through 8,000 can verify even i
 
 **Obtain the verifier and trust material independently.** Use a trusted installation, reviewed source or an authenticated distribution checksum. Treat all share content as untrusted data. Never execute snapshots, resolve a path from the share on disk, follow an included URL or trust a certificate solely because the file includes it. Preserve the input bytes through verification. A different valid share from a different signer can pass for its own contents.
 
-The [hosted viewer](https://danieldliang.github.io/pavua/) runs verification in the browser. Loading it trusts the code served on that visit and discloses the visitor's IP address to [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). The verifier does not upload evidence or comparison files. To fix the exact code under review, authenticate the [v2.2.1 HTML artifact](https://github.com/danieldliang/pavua/releases/download/v2.2.1/pavua-verify-2.2.1.html) or build it from an audited revision, then open the file offline. The viewer's displayed source commit identifies the intended revision. It does not authenticate the running code.
+The [hosted viewer](https://danieldliang.github.io/pavua/) runs verification in the browser. Loading it trusts the code served on that visit and discloses the visitor's IP address to [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). The verifier does not upload evidence or comparison files. To fix the exact code under review, authenticate the [v2.2.2 HTML artifact](https://github.com/danieldliang/pavua/releases/download/v2.2.2/pavua-verify-2.2.2.html) or build it from an audited revision, then open the file offline. The viewer's displayed source commit identifies the intended revision. It does not authenticate the running code.
 
 ## Verification sequence
 

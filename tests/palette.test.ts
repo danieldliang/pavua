@@ -9,7 +9,7 @@ const palette = new Map<string, string>(
   menus.commandPalette.map((item: { command: string; when: string }) => [item.command, item.when])
 )
 
-test('only the four everyday actions appear in the unlocked Command Palette', () => {
+test('only the three everyday actions appear in the unlocked Command Palette', () => {
   assert.equal(palette.size, menus.commandPalette.length, 'duplicate visibility rules')
   const names = new Map<string, string>(
     commands.map((item: { command: string; title: string }) => [item.command, item.title])
@@ -21,12 +21,23 @@ test('only the four everyday actions appear in the unlocked Command Palette', ()
     ['pavua.settings', 'Settings'],
     ['pavua.start', 'Start Recording'],
     ['pavua.stop', 'Stop Recording'],
-    ['pavua.verifyShare', 'Verify Shared History'],
   ])
   assert.equal(palette.get('pavua.start'), '!pavua.hasSession && !pavua.profileLocked')
   assert.equal(palette.get('pavua.stop'), 'pavua.hasSession')
   assert.equal(palette.get('pavua.browser'), '!pavua.profileLocked')
-  assert.ok(!palette.has('pavua.settings') && !palette.has('pavua.verifyShare'))
+  assert.ok(!palette.has('pavua.settings'))
+})
+
+test('shared verification stays in the Explorer menu for trusted local shares only', () => {
+  assert.equal(palette.get('pavua.verifyShare'), 'false')
+  assert.equal(
+    commands.find((item: { command: string }) => item.command === 'pavua.verifyShare')?.title,
+    'Verify Shared History'
+  )
+  const entry = menus['explorer/context'].find(
+    (item: { command: string }) => item.command === 'pavua.verifyShare'
+  )
+  assert.equal(entry?.when, 'resourceScheme == file && isWorkspaceTrusted && resourceExtname == .pavua-share')
 })
 
 test('hiding commands leaves editor shortcuts and contextual actions intact', () => {

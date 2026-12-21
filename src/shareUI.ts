@@ -424,7 +424,7 @@ async function openShare(context: v.ExtensionContext, publish = false, resource?
       dispose()
       if (header.portable) {
         void v.window.showInformationMessage(
-          'This command applies to legacy shares. Portable shares bind a signed manifest at export. Use Verify Shared History to review the embedded evidence offline.'
+          'This command applies to legacy shares. Portable shares bind a signed manifest at export. Choose Settings → Verify a shared history… to review the embedded evidence offline.'
         )
         return
       }

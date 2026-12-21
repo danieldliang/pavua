@@ -23,11 +23,9 @@ for file in "$viewer" "$prefix-library.zip" "pavua-$version.vsix" "$sums"; do
     --signer-workflow "$repo/.github/workflows/candidate.yml" --deny-self-hosted-runners
 done
 printf '%s\n' \
-  'Press **Ctrl+Shift+P** and type **pavua**. The Command Palette shows **Start Recording** or **Stop Recording**, plus **Open History**, **Verify Shared History** and **Settings**. Stop stays available when you pause or switch away from the editor.' \
+  'The Command Palette now shows three pavua actions. **Start Recording** switches to **Stop Recording** during a session. **Open History** and **Settings** stay available.' \
   '' \
-  'Use the sidebar for individual folders and the status bar to pause or resume. Find witnessing under **Settings → GitHub and timestamps**, recovery under **Encryption and recovery keys**, and advanced tools under **More actions**. Existing command IDs and shortcuts still work.' \
-  '' \
-  'The full name is **Provenance And Versioning Using Attestations**. This update keeps existing histories, shares and witnessing preferences.' \
+  'To check a share, open **pavua: Settings → Verify a shared history…** or right-click a local `.pavua-share` file in the Explorer of a trusted VS Code workspace and choose **pavua: Verify Shared History**. The sidebar shortcut and existing keybindings still work.' \
   '' \
   "[Witnessing setup and privacy](https://github.com/$repo/blob/$tag/README.md#github-checkpoints) · [Project exceptions](https://github.com/$repo/blob/$tag/README.md#project-exceptions-and-turning-off-the-default)" \
   '' \
