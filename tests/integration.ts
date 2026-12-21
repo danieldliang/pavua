@@ -14,6 +14,8 @@ import { commands } from '../src/commands'
 import type { Session } from '../src/session'
 
 interface TestApi {
+  readonly hasSession: boolean
+  readonly status: boolean
   reconnect(): void
   nextCheck: WeakMap<Session, number>
   browser: {
@@ -99,6 +101,10 @@ export async function run() {
   await assert.rejects(saveRecovery(context, keyFile), /exist/i)
   await assert.rejects(saveRecovery(context, v.Uri.joinPath(folder.uri, 'reject.pavua-key')), /outside/)
   const allCommands = await v.commands.getCommands(false)
+  for (const { command } of ext.packageJSON.contributes.commands) {
+    assert.ok(allCommands.includes(command), 'Missing command handler for ' + command)
+  }
+  assert.equal(api.hasSession, false)
   const supported = Object.fromEntries(
     [
       'type',
@@ -118,6 +124,7 @@ export async function run() {
   const document = await v.workspace.openTextDocument(uri)
   const editor = await v.window.showTextDocument(document)
   const s = await api.start(folder)
+  assert.equal(api.hasSession, true)
   try {
     const where = document.positionAt(document.getText().length)
     editor.selection = new v.Selection(where, where)
@@ -138,6 +145,8 @@ export async function run() {
     const pre = await s.verify(true)
     assert.ok(pre.count >= 10)
     api.pause(s)
+    assert.equal(api.status, false)
+    assert.equal(api.hasSession, true, 'Paused sessions can still be stopped')
     await editor.edit((b) => b.insert(new v.Position(0, 0), 'PAUSED-SYNTHETIC'))
     await editor.edit((b) => b.delete(new v.Range(0, 0, 0, 16)))
     await editor.edit((b) => b.insert(new v.Position(0, 0), '🟢'))
@@ -228,6 +237,7 @@ export async function run() {
       assert.ok(after.count > 1)
     } finally {
       await api.stop(extra)
+      assert.equal(api.hasSession, true, 'Stopping loose history must leave the project running')
     }
     const report = {
       vscode: v.version,
@@ -243,11 +253,24 @@ export async function run() {
     fs.writeFileSync(path.join(testDir, 'result.json'), JSON.stringify(report, null, 2))
   } finally {
     await api.stop(s)
+    assert.equal(api.hasSession, false)
   }
   assert.equal(inspect(s.options, true).lastKind, 'tool_stop')
   await storageAndEditing(api, folder, testDir)
   await browserSmoke(api, folder, testDir)
   await oneButton(api, folder, testDir)
+  const sourceKey = 'sources.' + folder.uri.toString()
+  await context.globalState.update(sourceKey, 'disk')
+  await v.commands.executeCommand('pavua.start')
+  try {
+    assert.equal(api.sessions.get(folder.uri.toString())?.options.capture, 'disk')
+    assert.equal(api.status, false)
+    assert.equal(api.hasSession, true, 'Filesystem-only capture must offer Stop')
+  } finally {
+    await v.commands.executeCommand('pavua.stop')
+    await context.globalState.update(sourceKey, undefined)
+  }
+  assert.equal(api.hasSession, false)
   const afterStop = v.commands.registerCommand('type', (...args: unknown[]) =>
     v.commands.executeCommand('default:type', ...args)
   )
@@ -575,6 +598,7 @@ async function oneButton(api: TestApi, folder: v.WorkspaceFolder, root: string) 
   const session = api.sessions.get(id)
   assert.ok(session && session.options.capture === 'both', 'One action must enable both inputs')
   const tab = await api.browser.open(uri)
+  assert.equal(api.hasSession, true, 'History focus must not hide Stop')
   const timings: number[] = []
   try {
     await waitFor(() => tab.testFrames.some((f) => f.path === file))
@@ -728,6 +752,7 @@ async function oneButton(api: TestApi, folder: v.WorkspaceFolder, root: string) 
   await api.autoStart(folder)
   const again = api.sessions.get(id)
   assert.ok(again, 'Reopen must remember an explicitly started project')
+  assert.equal(api.hasSession, true, 'Automatic starts must offer Stop')
   await waitFor(() => {
     try {
       return [...rows(again.options.directory)].some(
@@ -738,6 +763,7 @@ async function oneButton(api: TestApi, folder: v.WorkspaceFolder, root: string) 
     }
   })
   await v.commands.executeCommand('pavua.stopFolder', folder.uri)
+  assert.equal(api.hasSession, false)
   await api.autoStart(folder)
   assert.equal(api.sessions.size, 0, 'Explicit stop must forget auto-start')
   const verify = inspect(again.options, true)

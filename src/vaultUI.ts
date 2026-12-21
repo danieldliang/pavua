@@ -249,7 +249,7 @@ function page(
     <style nonce="${nonce}">${styles}</style>
   </head><body>
   <main>
-    <header class="line"><div class="brand" title="Provenance And Verification Using Attestations">${logo}pavua</div>
+    <header class="line"><div class="brand" title="Provenance And Versioning Using Attestations">${logo}pavua</div>
       <div class="project">${icon('folder')}<bdi>${esc(name)}</bdi></div>
     </header>
     <div class="line split title"><h1>Storage</h1><div class="actions">${button('refresh', 'Refresh', 'refresh')}${button('verify', 'Verify all', 'verify')}</div></div>

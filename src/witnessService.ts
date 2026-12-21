@@ -285,7 +285,7 @@ export class WitnessService {
           'Private repository · ' + repo.fullName + ' · ID ' + repo.id,
           ...(!p
             ? [
-                'Includes active recordings and future starts and resumes in trusted local project folders. This never starts recording. Projects you opted out stay local. Use Disable Continuous Witnessing to opt out before starting.',
+                'Includes active recordings and future starts and resumes in trusted local project folders. This never starts recording. Projects you opted out stay local. To opt out before starting, open Settings → GitHub and timestamps → Opt out for this project.',
               ]
             : []),
           'GitHub receives signed commitments, public keys, record numbers, times and session boundaries. No file contents, paths, notes or keystrokes are uploaded. FreeTSA receives digests and random nonces and can see your IP address.',

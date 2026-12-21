@@ -1145,7 +1145,7 @@ article.surface:has(.codePane:not([hidden])){display:flex;flex-direction:column;
 <main>
 <header>
 <div class="identity">
-<div class="brand" title="Provenance And Verification Using Attestations">
+<div class="brand" title="Provenance And Versioning Using Attestations">
 ${logo}pavua</div>
 <h1>Shared history</h1>
 <p id="simulated" class="stamp" role="status" hidden>Simulated Playground history</p>

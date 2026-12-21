@@ -107,6 +107,7 @@ class Capture {
   private armed?: { session: Session; terminal: v.Terminal }
   private readonly burst: { item: Activity; session: Session; doc: string }[] = []
   private status?: boolean
+  private hasSession?: boolean
   private typeRegistration?: v.Disposable
   private readonly degraded = new WeakSet<Session>()
   private warnedAboutType = false
@@ -442,6 +443,13 @@ class Capture {
     }
     this.browser.recording()
     this.bar.show()
+    // Stop must stay available while paused, in filesystem-only mode and outside an editor.
+    // The shortcut context below applies only to the currently routed editor.
+    const hasSession = all.length > 0
+    if (hasSession !== this.hasSession) {
+      this.hasSession = hasSession
+      void v.commands.executeCommand('setContext', 'pavua.hasSession', hasSession)
+    }
     const enabled = !!session
     if (enabled !== this.status) {
       this.status = enabled
@@ -1468,7 +1476,19 @@ class Capture {
 
   private async askStart(outside = false, uri?: v.Uri) {
     if (!outside) {
-      const folder = await this.selected(uri)
+      // Additional folders can be started from Settings or the status bar. Never
+      // silently redirect an explicit folder request to a different project.
+      const folder =
+        !uri && this.sessions.size
+          ? (
+              await v.window.showQuickPick(
+                (v.workspace.workspaceFolders ?? [])
+                  .filter((f) => !this.sessions.has(key(f.uri)))
+                  .map((f) => ({ label: f.name, description: f.uri.fsPath, folder: f })),
+                { title: 'Start recording', placeHolder: 'Choose a project to record' }
+              )
+            )?.folder
+          : await this.selected(uri)
       if (folder) await this.enable(folder)
       return
     }
@@ -1524,7 +1544,9 @@ class Capture {
       )
     })
     this.context.subscriptions.push(
-      v.commands.registerCommand('pavua.start', (uri?: v.Uri) => this.askStart(false, uri).catch(failure)),
+      v.commands.registerCommand('pavua.start', (uri?: v.Uri) =>
+        this.askStart(!uri && !v.workspace.workspaceFolders?.length, uri).catch(failure)
+      ),
       v.commands.registerCommand('pavua.stopFolder', async (uri: v.Uri) => {
         const folder = v.workspace.getWorkspaceFolder(uri)
         if (folder) await this.stopFolder(folder).catch(failure)
@@ -1659,14 +1681,16 @@ class Capture {
     })
     register('advanced', async () => {
       const options: Record<string, string> = {
-        'Open History Browser': 'browser',
+        'Open History': 'browser',
         'Storage and verification': 'storage',
         'Encryption and recovery keys': 'security',
         'Verify shared history': 'verifyShare',
         Analytics: 'analytics',
         'Recording sources': 'captureMode',
-        'Start workspace history': 'start',
-        'Start loose file history': 'startLoose',
+        ...(v.workspace.workspaceFolders?.some((f) => !this.sessions.has(key(f.uri)))
+          ? { 'Start recording': 'start' }
+          : {}),
+        ...(!this.sessions.has(loose) ? { 'Start loose file history': 'startLoose' } : {}),
         'Choose history location': 'chooseLocation',
         'History locations and status': 'locations',
         Verify: 'verify',
@@ -1710,8 +1734,16 @@ export async function activate(context: v.ExtensionContext) {
   registerShareViewer(context)
   if (process.platform !== 'win32' || v.env.remoteName || !v.workspace.isTrusted) return
   keyCommands(context, () => !!recorder?.busy())
+  const recoveryOnly = () => {
+    // Recovery must remain reachable after the initial notification is dismissed.
+    context.subscriptions.push(
+      v.commands.registerCommand('pavua.settings', () => v.commands.executeCommand('pavua.security'))
+    )
+    return v.commands.executeCommand('setContext', 'pavua.profileLocked', true)
+  }
   try {
     if (v.extensions.getExtension(previous + '.' + previous + '-vscode')) {
+      await recoveryOnly()
       void v.window.showErrorMessage(
         'Save your recovery key in the previous version of pavua. Disable that version and reload before recording.'
       )
@@ -1720,6 +1752,7 @@ export async function activate(context: v.ExtensionContext) {
     await unlockProfile(context)
   } catch (err) {
     if (context.extensionMode === v.ExtensionMode.Test) throw err
+    await recoveryOnly()
     void v.window
       .showErrorMessage(
         'pavua cannot access its profile key. Recording is disabled. Unlock VS Code secret storage or restore the matching offline recovery key.',
@@ -1744,6 +1777,7 @@ export async function activate(context: v.ExtensionContext) {
       warn('Could not prepare the isolated sample. Your files are unchanged.')
     }
   }
+  await v.commands.executeCommand('setContext', 'pavua.profileLocked', false)
   recorder = new Capture(context)
   // A test host exercises the same recording implementation with a disposable workspace.
   if (context.extensionMode === v.ExtensionMode.Test) return recorder

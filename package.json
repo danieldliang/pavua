@@ -6,8 +6,8 @@
     "color": "#101d25",
     "theme": "dark"
   },
-  "description": "Provenance And Verification Using Attestations. Record and replay edits. Share signed history with offline GitHub and FreeTSA verification.",
-  "version": "2.2.0",
+  "description": "Provenance And Versioning Using Attestations. Record and replay edits. Share signed history with offline GitHub and FreeTSA verification.",
+  "version": "2.2.1",
   "private": true,
   "publisher": "pavua",
   "license": "Apache-2.0",
@@ -36,12 +36,12 @@
       {
         "command": "pavua.browser",
         "category": "pavua",
-        "title": "Open History Browser",
+        "title": "Open History",
         "icon": "$(history)"
       },
       {
         "command": "pavua.start",
-        "title": "Start Workspace History",
+        "title": "Start Recording",
         "category": "pavua"
       },
       {
@@ -51,7 +51,7 @@
       },
       {
         "command": "pavua.stop",
-        "title": "Stop History",
+        "title": "Stop Recording",
         "category": "pavua"
       },
       {
@@ -417,6 +417,120 @@
       ]
     },
     "menus": {
+      "commandPalette": [
+        {
+          "command": "pavua.browser",
+          "when": "!pavua.profileLocked"
+        },
+        {
+          "command": "pavua.start",
+          "when": "!pavua.hasSession && !pavua.profileLocked"
+        },
+        {
+          "command": "pavua.startLoose",
+          "when": "false"
+        },
+        {
+          "command": "pavua.stop",
+          "when": "pavua.hasSession"
+        },
+        {
+          "command": "pavua.pause",
+          "when": "false"
+        },
+        {
+          "command": "pavua.resume",
+          "when": "false"
+        },
+        {
+          "command": "pavua.verify",
+          "when": "false"
+        },
+        {
+          "command": "pavua.verifyFull",
+          "when": "false"
+        },
+        {
+          "command": "pavua.openLog",
+          "when": "false"
+        },
+        {
+          "command": "pavua.manage",
+          "when": "false"
+        },
+        {
+          "command": "pavua.armTerminal",
+          "when": "false"
+        },
+        {
+          "command": "pavua.cancelTerminal",
+          "when": "false"
+        },
+        {
+          "command": "pavua.replay",
+          "when": "false"
+        },
+        {
+          "command": "pavua.chooseLocation",
+          "when": "false"
+        },
+        {
+          "command": "pavua.locations",
+          "when": "false"
+        },
+        {
+          "command": "pavua.analytics",
+          "when": "false"
+        },
+        {
+          "command": "pavua.witnessDashboard",
+          "when": "false"
+        },
+        {
+          "command": "pavua.authorizeDefaultWitness",
+          "when": "false"
+        },
+        {
+          "command": "pavua.disableDefaultWitness",
+          "when": "false"
+        },
+        {
+          "command": "pavua.enableWitness",
+          "when": "false"
+        },
+        {
+          "command": "pavua.disableWitness",
+          "when": "false"
+        },
+        {
+          "command": "pavua.storage",
+          "when": "false"
+        },
+        {
+          "command": "pavua.captureMode",
+          "when": "false"
+        },
+        {
+          "command": "pavua.security",
+          "when": "false"
+        },
+        {
+          "command": "pavua.saveRecoveryKey",
+          "when": "false"
+        },
+        {
+          "command": "pavua.restoreRecoveryKey",
+          "when": "false"
+        },
+        {
+          "command": "pavua.setupGitHub",
+          "when": "false"
+        },
+        {
+          "command": "pavua.witnessShare",
+          "when": "false"
+        }
+      ],
       "explorer/context": [
         {
           "command": "pavua.verifyShare",

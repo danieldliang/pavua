@@ -23,9 +23,11 @@ for file in "$viewer" "$prefix-library.zip" "pavua-$version.vsix" "$sums"; do
     --signer-workflow "$repo/.github/workflows/candidate.yml" --deny-self-hosted-runners
 done
 printf '%s\n' \
-  'In VS Code, run **pavua: Authorize Default Witnessing** once for your profile. After approval, pavua requests GitHub and FreeTSA checkpoints when recording starts or resumes in a trusted local project, including automatic starts. Browsing history alone never enrolls a project.' \
+  'Press **Ctrl+Shift+P** and type **pavua**. The Command Palette shows **Start Recording** or **Stop Recording**, plus **Open History**, **Verify Shared History** and **Settings**. Stop stays available when you pause or switch away from the editor.' \
   '' \
-  'Existing local projects join on their next recording session unless you opted out. Use **pavua: Disable Continuous Witnessing** before recording to keep a project local, or **pavua: Enable Continuous Witnessing** to rejoin. **pavua: Turn Off Default Witnessing** stops inherited witnessing while keeping projects you enabled individually.' \
+  'Use the sidebar for individual folders and the status bar to pause or resume. Find witnessing under **Settings → GitHub and timestamps**, recovery under **Encryption and recovery keys**, and advanced tools under **More actions**. Existing command IDs and shortcuts still work.' \
+  '' \
+  'The full name is **Provenance And Versioning Using Attestations**. This update keeps existing histories, shares and witnessing preferences.' \
   '' \
   "[Witnessing setup and privacy](https://github.com/$repo/blob/$tag/README.md#github-checkpoints) · [Project exceptions](https://github.com/$repo/blob/$tag/README.md#project-exceptions-and-turning-off-the-default)" \
   '' \

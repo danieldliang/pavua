@@ -429,7 +429,7 @@ footer svg{color:var(--quiet);align-self:flex-start;margin-top:2px}
 </head>
 <body>
 <header>
-  <div class="brand" title="Provenance And Verification Using Attestations">
+  <div class="brand" title="Provenance And Versioning Using Attestations">
     ${logo}
     pavua
   </div>
